@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Последний байт</title>
+<meta name="claude:search" content="3D хоррор-детектив в мастерской восстановления данных. Игрок паяет носители, настраивает частоту, собирает фото-мозаику на ЭЛТ-мониторе и решает судьбу находок. Есть скример и несколько концовок.">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#07090d;--panel:rgba(10,14,20,.9);--text:#dce4ec;--line:#456b85}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:13px/1.45 "Courier New",monospace}
+canvas{display:block;touch-action:none}
+#wrap,#vig,#flash,#over{position:fixed;inset:0}
+#vig,#flash,#scan{pointer-events:none}
+#scan{position:fixed;inset:0;opacity:0;background:repeating-linear-gradient(transparent 0 2px,#000 2px 4px)}
+h1{letter-spacing:1px}button:hover:not(:disabled),button:focus-visible{border-color:#82caff;background:#22374d}
+#vig{background:radial-gradient(circle,transparent 48%,#000 100%)}
+#flash{background:#b00018;opacity:0;transition:opacity .5s}
+.panel{position:fixed;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+#hud{top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+#term{right:8px;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:44%;overflow:auto}
+@media(min-width:720px){#term{left:auto;width:390px;max-height:75%}}
+h1{font-size:15px;color:#9ad8ff}
+label{display:block;margin-top:6px}
+input{width:100%;accent-color:#67c7ff}
+button{font:inherit;color:var(--text);background:#162230;border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin:6px 4px 0 0;cursor:pointer}
+button:disabled{opacity:.35}
+#log{margin-top:8px;color:#a8f0c6;max-height:80px;overflow:auto}
+#over{display:none;z-index:9;background:rgba(3,4,7,.94);place-content:center;text-align:center;padding:28px}
+#over h2{color:#ff8b96;margin-bottom:10px}
+#over p{max-width:44ch;margin:auto}
+</style>
+</head>
+<body>
+<div id="wrap"></div><div id="vig"></div><div id="flash"></div><div id="scan"></div>
+<div id="hud" class="panel"><span id="stats"></span><span><button id="sound">Звук: вкл</button><button id="view">Смотреть на монитор</button></span></div>
+<div id="term" class="panel">
+<h1 id="title"></h1><p id="desc"></p>
+<label>Нагрев пайки: <b id="hv">0</b>%<input id="heat" type="range" max="120" value="0"></label>
+<label>Частота: <b id="fv">50</b><input id="freq" type="range" max="100" value="50"></label>
+<button id="take">Взять дело</button><button id="solder">Спаять сектор</button><button id="decode">Декодировать</button>
+<div id="choice"><button data-c="truth">Отдать правду</button><button data-c="hide">Скрыть файл</button><button data-c="sell">Продать</button></div>
+<div id="log" aria-live="polite"></div>
+</div>
+<div id="over"><h2 id="et"></h2><p id="ex"></p><div><button onclick="location.reload()">Начать заново</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();if(tg.isVersionAtLeast("7.7"))tg.disableVerticalSwipes()}
+const $=id=>document.getElementById(id);
+const CASES=[
+{t:"Кассета №01: «Последний дубль»",d:"Восстанови запись концерта брата клиента.",f:72,s:"Шёпот на плёнке: «Не выходи из гримёрки, он уже здесь».",r:120,p:240},
+{t:"Диск №02: «Двор в тумане»",d:"Битое фото у дома пропавшего.",f:34,s:"Отпечаток ладони на стекле. Изнутри дома.",r:160,p:310},
+{t:"Смартфон №03: «03:14»",d:"Последнее голосовое перед сбоем.",f:88,s:"Координаты совпадают с твоей мастерской. Дверь заперта снаружи.",r:220,p:420}];
+const S={i:0,money:150,rep:50,par:10,step:0,lamp:true,sound:true,over:false,scared:false};
+// step: 0 взять, 1 паять, 2 декодировать, 3 мозаика, 4 выбор
+
+let ac,master,hum,shake=0;
+function audio(){
+ if(ac){ac.resume();return}
+ ac=new (window.AudioContext||window.webkitAudioContext)();
+ master=ac.createGain();master.gain.value=S.sound?1:0;master.connect(ac.destination);
+ const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const n=ac.createBufferSource(),g=ac.createGain();n.buffer=b;n.loop=true;g.gain.value=.012;
+ n.connect(g).connect(master);n.start();
+ // дождь и гул
+ const r=ac.createBufferSource(),hp=ac.createBiquadFilter(),rg=ac.createGain();r.buffer=b;r.loop=true;r.playbackRate.value=.7;hp.type="highpass";hp.frequency.value=2200;rg.gain.value=.025;r.connect(hp).connect(rg).connect(master);r.start();
+ const o=ac.createOscillator();hum=ac.createGain();o.type="sawtooth";o.frequency.value=48;hum.gain.value=0;o.connect(hum).connect(master);o.start();
+}
+function beep(f,dur=.12,type="sine",vol=.08){
+ audio();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=vol;
+ o.connect(g).connect(master);o.start();o.stop(ac.currentTime+dur);
+}
+
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x06080c,.07);
+const cam=new THREE.PerspectiveCamera(52,1,.1,50);
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));$("wrap").appendChild(ren.domElement);
+function box(w,h,d,color,x,y,z,parent=scene,basic){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),basic?new THREE.MeshBasicMaterial({color}):new THREE.MeshStandardMaterial({color,roughness:.8}));
+ m.position.set(x,y,z);parent.add(m);return m;
+}
+box(9,5,9,0x1a222c,0,2,0).material.side=THREE.BackSide;
+box(3.8,.2,2,0x3a2a1e,0,1.1,0);
+box(1.5,1.05,.75,0x2a3138,0,1.75,-.45);
+const cv=document.createElement("canvas");cv.width=512;cv.height=320;const c=cv.getContext("2d");
+const tex=new THREE.CanvasTexture(cv);
+const screen=new THREE.Mesh(new THREE.PlaneGeometry(1.32,.84),new THREE.MeshBasicMaterial({map:tex}));
+screen.position.set(0,1.75,-.07);screen.userData.act="screen";scene.add(screen);
+
+// Три носителя
+const media=[[.55,.45,0x55a6ff],[.95,.25,0xc9d2dc],[1.35,.45,0x8b6bff]].map((a,i)=>{
+ const g=new THREE.Group();g.position.set(a[0],1.25,a[1]);g.userData={act:"media",i};scene.add(g);
+ if(i===1){const disc=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.03,32),new THREE.MeshStandardMaterial({color:a[2],metalness:.5}));g.add(disc);box(.05,.035,.05,0x222222,0,0,0,g)}
+ else{const w=i?.18:.34;box(w,.07,i?.32:.23,a[2],0,0,0,g);box(w*.7,.01,.1,0x10161d,0,.04,0,g)}
+ return g;
+});
+
+// Лампа
+const lamp=new THREE.Group();lamp.userData.act="lamp";scene.add(lamp);
+box(.35,.06,.35,0x555a60,-1.4,1.23,0,lamp);box(.05,.9,.05,0x555a60,-1.4,1.68,0,lamp);
+const shade=new THREE.Mesh(new THREE.ConeGeometry(.3,.3,24,1,true),new THREE.MeshStandardMaterial({color:0x7a5a2a,emissive:0x6a4510,side:THREE.DoubleSide}));
+shade.position.set(-1.35,2.18,.05);lamp.add(shade);
+scene.add(new THREE.AmbientLight(0x35485e,.8));
+const lampL=new THREE.PointLight(0xffcf87,1.6,8,1.5);lampL.position.set(-1.3,2.05,.3);scene.add(lampL);
+const scrL=new THREE.PointLight(0x55d6be,.7,4);scrL.position.set(0,1.75,.45);scene.add(scrL);
+
+// Окно и силуэт
+box(1.3,1.5,.05,0x14263d,-1.4,2.6,-4.45,scene,true);
+const ghost=new THREE.Group();ghost.position.set(-1.4,2.35,-4.38);ghost.visible=false;scene.add(ghost);
+const head=new THREE.Mesh(new THREE.CircleGeometry(.24,24),new THREE.MeshBasicMaterial({color:0}));head.position.y=.4;ghost.add(head);
+box(.7,.75,.02,0,0,-.22,0,ghost,true);
+[-.08,.08].forEach(x=>box(.05,.03,.02,0xff2233,x,.43,.03,ghost,true));
+[[0,1.3],[.75,.06],[-.75,.06]].forEach(([y,h])=>box(1.4,.06,.08,0x3b2d22,-1.4,2.6+(y>1?.78:y<0?-.78:0),-4.33));
+[-.68,0,.68].forEach(x=>box(.05,1.55,.06,0x3b2d22,-1.4+x,2.6,-4.3));
+
+// Тиски, стол, дверь
+[-.23,.23].forEach(x=>{box(.07,.14,.22,0x6b737c,x,1.27,.55);box(.2,.035,.035,0x8a929a,x*1.7,1.25,.55)});
+box(.8,.04,.26,0x15191f,-.45,1.22,.7);
+for(let k=0;k<27;k++)box(.06,.02,.05,0x3a434e,-.77+k%9*.08,1.25,.63+Math.floor(k/9)*.07);
+box(.3,.005,.4,0xb8b09a,-.95,1.205,.45).rotation.y=.3;
+const mug=new THREE.Mesh(new THREE.CylinderGeometry(.09,.08,.2,20),new THREE.MeshStandardMaterial({color:0x7a2f35}));mug.position.set(1.65,1.3,-.2);scene.add(mug);
+[-1.7,1.7].forEach(x=>[-.8,.8].forEach(z=>box(.14,1.5,.14,0x24190f,x,.25,z)));
+box(1.2,2.8,.1,0x241a14,2.4,.9,-4.42);box(.1,.1,.08,0xb89446,1.95,1,-4.34);
+[2.6,3.2].forEach(y=>{box(1.4,.06,.35,0x2b211a,1.2,y,-4.3);for(let k=0;k<7;k++)box(.13,.2+k%3*.08,.22,[0x334d5c,0x5c4433,0x3f5c45][k%3],.66+k*.18,y+.18,-4.3)});
+// Дождь за стеклом
+const drops=new Float32Array(300);for(let k=0;k<300;k+=3){drops[k]=-2+Math.random()*1.2;drops[k+1]=1.9+Math.random()*1.4;drops[k+2]=-4.4}
+const rainG=new THREE.BufferGeometry();rainG.setAttribute("position",new THREE.BufferAttribute(drops,3));
+scene.add(new THREE.Points(rainG,new THREE.PointsMaterial({color:0x8fb8d8,size:.025})));
+// Стук в деле №03
+setInterval(()=>{if(S.i!==2||!S.step||S.over)return;[0,280,560].forEach(t=>setTimeout(()=>{beep(62,.14,"square",.25);shake=.05},t));log("Стук. Тот же, что на записи.")},9000);
+
+// Мозаика
+const pic=document.createElement("canvas");pic.width=512;pic.height=320;
+let tiles=[],sel=-1,lunge=0;
+function drawPic(){
+ const p=pic.getContext("2d"),g=p.createLinearGradient(0,0,512,320);
+ g.addColorStop(0,["#4a1530","#173f4a","#2a2050"][S.i]);g.addColorStop(1,"#05070a");p.fillStyle=g;p.fillRect(0,0,512,320);
+ p.fillStyle="#d8e6dc";p.strokeStyle="#d8e6dc";p.lineWidth=6;p.font="bold 34px monospace";
+ const fig=(x,y)=>{p.beginPath();p.arc(x,y,26,0,7);p.fill();p.fillRect(x-30,y+32,60,90)};
+ if(S.i===0){fig(150,120);p.fillRect(235,100,8,200);p.fillRect(20,280,470,8);p.fillStyle="#000";fig(420,60);p.strokeRect(375,20,95,240);p.fillStyle="#fff";p.fillText("REC ●",30,45)}
+ else if(S.i===1){p.beginPath();p.moveTo(60,130);p.lineTo(240,30);p.lineTo(420,130);p.stroke();p.strokeRect(90,130,300,160);p.strokeRect(150,160,110,90);for(let k=0;k<5;k++)p.fillRect(170+k*16,180-(k%3)*8,10,35);p.fillRect(170,212,75,28);p.fillText("ДВОР",390,305)}
+ else{p.strokeRect(170,40,170,270);p.beginPath();p.arc(310,180,10,0,7);p.fill();p.font="bold 74px monospace";p.fillText("03:14",20,100);p.fillStyle="#000";fig(420,150);p.fillStyle="#f45";p.fillText("ТЫ",370,300)}
+}
+function startPuzzle(){
+ drawPic();tiles=[...Array(9).keys()];
+ do{tiles.sort(()=>Math.random()-.5)}while(tiles.filter((v,k)=>v===k).length>2);
+ sel=-1;S.step=3;closeUp=true;log("Фото разбито. Нажимай по двум фрагментам на мониторе, чтобы поменять их местами. Зелёная рамка значит, что фрагмент на месте.");
+}
+function tapTile(uv){
+ if(S.step!==3)return;
+ const k=Math.min(2,Math.floor(uv.x*3))+3*Math.min(2,Math.floor((1-uv.y)*3));
+ beep(400+k*40,.06);
+ if(sel<0){sel=k;return}
+ [tiles[sel],tiles[k]]=[tiles[k],tiles[sel]];sel=-1;
+ if(tiles.every((v,j)=>v===j)){S.step=4;S.par+=12;beep(760,.3,"triangle");log("Восстановлено: "+CASES[S.i].s);ui()}
+}
+function drawCRT(t){
+ c.fillStyle="#06110e";c.fillRect(0,0,512,320);
+ if(S.step>=3){
+  const w=512/3,h=320/3;
+  tiles.forEach((v,k)=>{const x=k%3*w,y=Math.floor(k/3)*h;c.drawImage(pic,v%3*w,Math.floor(v/3)*h,w,h,x,y,w,h);
+   if(S.step===3){c.lineWidth=k===sel?8:3;c.strokeStyle=k===sel?"#fff":v===k?"#69ffbe":"#000";c.strokeRect(x+3,y+3,w-6,h-6)}});
+ }else{
+  const clear=S.step?Math.max(.1,1-Math.abs($("freq").value-CASES[S.i].f)/45):.15;
+  c.strokeStyle=clear>.8?"#b6ffdc":"#3aa883";c.lineWidth=3;c.beginPath();
+  for(let x=0;x<=512;x+=4)c.lineTo(x,160+Math.sin(x*.04+t*.006)*60*clear+(Math.random()-.5)*(1-clear)*140);
+  c.stroke();c.fillStyle="#8fe";c.font="24px monospace";c.fillText(S.step?"СИГНАЛ "+Math.round(clear*100)+"%":"ВСТАВЬТЕ НОСИТЕЛЬ",20,36);
+ }
+ tex.needsUpdate=true;
+}
+
+function log(m){const d=document.createElement("div");d.textContent="• "+m;$("log").prepend(d)}
+function ui(){
+ if(S.over)return;
+ S.par=Math.max(0,Math.min(100,S.par));S.rep=Math.max(0,Math.min(100,S.rep));
+ $("stats").textContent=`${S.money}€ | Репутация ${S.rep} | Паранойя ${Math.round(S.par)}% | Дело ${Math.min(3,S.i+1)}/3`;
+ $("hv").textContent=$("heat").value;$("fv").textContent=$("freq").value;
+ $("take").disabled=S.step!==0;$("solder").disabled=S.step!==1;$("decode").disabled=S.step!==2;
+ $("heat").disabled=S.step!==1;$("choice").hidden=S.step!==4;
+ $("vig").style.opacity=Math.min(1,.45+S.par/150);
+ if(S.par>=100)return end("Срыв восприятия","Шум в голове заглушил всё. Силуэт больше не стоит за окном: он в комнате.");
+ ghost.visible=S.par>75;
+ if(S.par>75&&!S.scared){S.scared=true;scare()}
+ if(S.par<=75)S.scared=false;
+}
+function scare(){
+ closeUp=false;yaw=0;pitch=0;lunge=performance.now();
+ [90,137,611].forEach(f=>beep(f,.9,"sawtooth",.12));
+ $("flash").style.opacity=.55;setTimeout(()=>$("flash").style.opacity=0,250);
+ log("В ОКНЕ КТО-ТО СТОИТ.");
+}
+function end(t,x){S.over=true;$("et").textContent=t;$("ex").textContent=`${x} Итог: ${S.money}€, репутация ${S.rep}.`;$("over").style.display="grid"}
+function load(){
+ $("title").textContent=CASES[S.i].t;$("desc").textContent=CASES[S.i].d+` Частота около ${CASES[S.i].f}, нагрев 55–90%.`;
+ S.step=0;closeUp=false;$("heat").value=0;ui();
+}
+function take(){
+ if(S.step||S.over)return;
+ S.step=1;media[S.i].position.set(0,1.25,.55);beep(520);log("Носитель в тисках. Остерегайся перегрева.");ui();
+}
+$("take").onclick=take;
+$("solder").onclick=()=>{
+ const h=+$("heat").value;beep(260+h*2,.16,"sawtooth");
+ if(h>100){S.par+=22;S.money=Math.max(0,S.money-30);log("Перегрев! Сектор повреждён.")}
+ else if(h>=55&&h<=90){S.step=2;log("Пайка успешна. Настрой частоту и декодируй.")}
+ else{S.par+=10;log("Неудачная пайка. Нужно 55–90%.")}
+ ui();
+};
+$("decode").onclick=()=>{
+ const diff=Math.abs($("freq").value-CASES[S.i].f);
+ if(diff<=8){beep(760,.25,"triangle");startPuzzle()}
+ else{S.par+=10;beep(140,.22,"sawtooth");log(`Помехи: отклонение ${diff}.`)}
+ ui();
+};
+$("choice").onclick=e=>{
+ const k=e.target.dataset.c;if(!k||S.step!==4)return;const q=CASES[S.i];
+ if(k==="truth"){S.money+=q.r;S.rep+=15;S.par+=8;log("Клиент ушёл бледным.")}
+ else if(k==="hide"){S.rep-=5;S.par-=10;log("Файл стёрт. Стало тише.")}
+ else{S.money+=q.p;S.rep-=20;S.par+=15;log("Запись ушла анонимам. Кто-то стучит.")}
+ media[S.i].visible=false;S.i++;
+ if(S.i<3)return load();
+ S.step=5;ui();if(S.over)return;
+ if(S.rep>=75)end("Хранитель памяти","Ты вернул людям то, что стёр Сбой. Дверь мастерской открывают снаружи, и ты выходишь на рассвет.");
+ else if(S.money>=700&&S.rep<50)end("Сделка в темноте","Денег хватит надолго. Ночью приходит новый лот: запись, где ты спишь.");
+ else end("Тихий архив","Часть правды осталась на полке, в коробке без подписи. В 03:14 снова стучат.");
+};
+$("heat").oninput=$("freq").oninput=ui;
+document.addEventListener("click",e=>{if(e.target.tagName==="BUTTON")beep(1200,.025,"square",.03)});
+$("sound").onclick=()=>{S.sound=!S.sound;audio();master.gain.value=S.sound?1:0;$("sound").textContent="Звук: "+(S.sound?"вкл":"выкл")};
+let closeUp=false,yaw=0,pitch=0,down=null;
+$("view").onclick=()=>{closeUp=!closeUp;yaw=pitch=0};
+
+// Клик (рейкаст) отдельно от вращения камеры
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
+function pick(e){
+ ptr.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(ptr,cam);
+ const h=ray.intersectObjects(scene.children,true).find(h=>h.object.visible);
+ if(!h)return {};
+ let o=h.object;while(o&&!o.userData.act)o=o.parent;
+ return o?{act:o.userData.act,i:o.userData.i,uv:h.uv}:{};
+}
+const el=ren.domElement;
+el.onpointerdown=e=>{audio();el.setPointerCapture(e.pointerId);down={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY,moved:false}};
+el.onpointermove=e=>{
+ if(!down){el.style.cursor=pick(e).act?"pointer":"grab";return}
+ if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)down.moved=true;
+ if(down.moved){yaw=Math.max(-1,Math.min(1,yaw-(e.clientX-down.px)*.005));pitch=Math.max(-.5,Math.min(.5,pitch+(e.clientY-down.py)*.004))}
+ down.px=e.clientX;down.py=e.clientY;
+};
+el.onpointercancel=()=>down=null;
+el.onpointerup=e=>{
+ const tap=down&&!down.moved;down=null;if(!tap||S.over)return;
+ const h=pick(e);
+ if(h.act==="screen")tapTile(h.uv);
+ else if(h.act==="media")h.i===S.i?take():log("Это носитель другого дела.");
+ else if(h.act==="lamp"){S.lamp=!S.lamp;beep(S.lamp?900:200,.05,"square");log(S.lamp?"Свет включён.":"Темно. Паранойя растёт.")}
+};
+function resize(){
+ const w=innerWidth,h=innerHeight;ren.setSize(w,h);cam.aspect=w/h;
+ cam.setViewOffset(w,h,0,w<720?h*.18:0,w,h);
+}
+addEventListener("resize",resize);resize();
+setInterval(()=>{if(!S.lamp&&!S.over){S.par+=1;ui()}},800);
+const look=new THREE.Vector3(0,1.6,0),goal=new THREE.Vector3(),aim=new THREE.Vector3();
+load();
+(function loop(t=0){
+ requestAnimationFrame(loop);
+ const fit=Math.max(1.4,.75/(Math.tan(.454)*cam.aspect));
+ if(closeUp){goal.set(0,1.75,fit);aim.set(0,1.75,-.07)}
+ else{const r=Math.max(3.6,fit+.8);goal.set(Math.sin(yaw)*r,2.35+pitch*2,Math.cos(yaw)*r);aim.set(0,1.65,0)}
+ cam.position.lerp(goal,.1);look.lerp(aim,.1);cam.lookAt(look);
+ const tier=S.par>65?2:S.par>30?1:0;
+ lampL.intensity=S.lamp?(Math.random()<[.004,.05,.14][tier]?.4:1.6):0;
+ $("scan").style.opacity=[0,.18,.35][tier];
+ if(hum)hum.gain.value=[.008,.02,.06][tier];
+ for(let k=1;k<300;k+=3){drops[k]-=.035;if(drops[k]<1.9)drops[k]=3.3}rainG.attributes.position.needsUpdate=true;
+ cam.position.x+=(Math.random()-.5)*shake;shake*=.9;shade.material.emissive.setHex(S.lamp?0x6a4510:0);
+ const k=Math.max(0,1-(t-lunge)/900);ghost.scale.setScalar(1+(lunge?k*2.5:0));
+ drawCRT(t);ren.render(scene,cam);
+})();
+</script>
+</body>
+</html>
