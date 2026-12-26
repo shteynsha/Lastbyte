@@ -12,6 +12,14 @@ button{font:inherit;width:100%;background:#4a1620;color:#f3e6c6;border:1px solid
 input{font:inherit;width:100%;padding:10px;margin-bottom:8px;border-radius:8px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:2px;background:#000;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
 nav button{margin:0;text-align:center;padding:8px 0;font-size:12px}
+body{height:100vh;overflow:hidden;padding:0}
+canvas{position:fixed;top:0;left:0;right:0;margin:auto;max-width:480px;height:100%;border:0}
+header,#h{position:fixed!important;top:0;left:0;right:0;z-index:2;max-width:480px;margin:auto;background:linear-gradient(#000d,#0000);padding:calc(6px + env(safe-area-inset-top,0px)) 10px 16px;text-align:center}
+main{position:fixed;left:0;right:0;bottom:46px;z-index:2;max-width:480px;margin:auto;max-height:42vh;overflow:auto;padding:6px}
+main.full{max-height:calc(100vh - 60px)}
+main button{width:auto;display:inline-block;font-size:.82em;padding:6px 10px;margin:0 4px 4px 0;border-radius:16px;background:#3a1019e8}
+.card{background:#e9dcc0ee;font-size:.9em;padding:9px}
+nav{z-index:3}
 </style></head><body><header id="h" style="padding:6px 10px;text-align:center;color:#d8b25a"></header><canvas id="c" width="480" height="240"></canvas><main id="m"></main><nav id="n"></nav>
 <script>
 const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand()}
@@ -69,9 +77,9 @@ function quest(){const q=Q[s.step];if(q[2]==="!fight")return fight();if(q[2]==="
 function fight(){const win=(t,xp)=>{s.step++;s.xp+=xp;item("💧 Имя плачущей");say(t)};
  ui(card("Из темноты выходит Плачущая женщина.\n«Верни мне имя…»"),[["🗣️ Назвать имя: Эвелин",()=>win("Она замирает и тает в свете. Враждебности не было.",20)],["🏮 Поднять фонарь",()=>{s.san-=10;win("Свет отгоняет её, но крик остаётся в голове. Рассудок −10.",10)}],["🏃 Убежать",()=>{s.san-=20;say("Ты выбегаешь наверх. Рассудок −20. Придётся вернуться.")}]])}
 function trust(){ui(card("Кому ты доверишься?"),["Эдгару","Альфреду","Изабель"].map(n=>[n,()=>{s.trust=n;s.step++;s.xp+=15;say(`Ты доверилась ${n}. «Тогда иди в Часовую башню», — слышишь в ответ.`)}]))}
-function talk(n){const face=/Кот|Кошка|Ворон|Пёс|Сова|Лиса|Кролик|страж/.test(n)?L[loc][3]:"👤";
- const head=t=>card(`<b style="font-size:40px">${face}</b> <b>${n}</b> · отношение ${s.rep[n]||0}\n${t}`);
- const answer=(d,t)=>{s.rep[n]=(s.rep[n]||0)+d;s.diary.push(n+": "+t);save();ui(head(t),[["Попрощаться",render]])};
+function talk(n){npc=n;speak(L[loc][2][n]);const face=/Кот|Кошка|Ворон|Пёс|Сова|Лиса|Кролик|страж/.test(n)?L[loc][3]:"👤";
+ const head=t=>card(`<b>${n}</b> · отношение ${s.rep[n]||0}\n${t}`);
+ const answer=(d,t)=>{speak(t);s.rep[n]=(s.rep[n]||0)+d;s.diary.push(n+": "+t);save();ui(head(t),[["Попрощаться",render]])};
  ui(head(L[loc][2][n]),[["«Что происходит с городом?»",()=>answer(1,"Люди исчезают, а мы забываем их имена. Записывай всё.")],["«Ты помнишь меня?»",()=>answer(1,"Кажется… да. Но в этом воспоминании ты старше.")],["«Ты что-то скрываешь!»",()=>answer(-1,"Каждый здесь что-то скрывает. Ты тоже.")],["Уйти",render]])}
 const EVENTS=["Ночь чёрных крыльев: над крышами огромная стая.","Красная луна: жители говорят шёпотом.","Часы без времени: все стрелки замерли.","Пустой поезд: на станцию прибыли только чужие чемоданы.","Праздник фонарей: окна горят золотом.","Письмо из прошлого: «Не верь своей памяти». Почерк твой."];
 function search(){hour=(hour+1)%4;const finds=["📷 Старая фотография","🪙 Монета","🔑 Ржавый ключ","💍 Украшение","🦉 Фигурка совы","📕 Книга"];
@@ -79,11 +87,23 @@ function search(){hour=(hour+1)%4;const finds=["📷 Старая фотогра
  const x=R(finds);if(s.inv.includes(x))return say("Ничего нового. Только шорох крыльев.");item(x);say("Найдено: "+x)}
 function go(k){loc=k;view="place";msg="";hour=(hour+1)%4;weather=R(["ясно","туман","дождь","снег","гроза"]);event=Math.random()<.25?R(EVENTS):"";if(event){s.diary.push(event);save()}render()}
 const ACH=[["Первый след",()=>s.step>=2],["Друг ворона",()=>s.inv.includes("✉️ Записка Морса")],["Коллекционер: 10 вещей",()=>s.inv.length>=10],["Ночная прогулка",()=>s.night],["Город помнит",()=>s.step>=Q.length]];
+const WHY={"Вороны":"тайные разведчики: следят и читают скрытые письма","Орден Света":"защитники с фонарями: борются с аномалиями","Алхимики":"учёные: зелья и артефакты","Безликие":"хранители запретных воспоминаний"};
+let page=0,npc="",draft={name:""};
+function intro(){$("n").style.display="none";$("h").innerHTML="";$("m").className="full";
+ if(page===0)return ui(card("<b>NOCTURNE · Город, которого нет</b>\n\n1897 год. Ночью под твою дверь подсунули письмо. Почерк твой, но ты его не писала.\n\n«Не ищи человека, который прислал тебе это письмо».\n\nВнутри билет до Вельмарка, города, которого нет на картах."),[["✉️ Сесть на поезд",()=>{page=1;render()}]]);
+ if(page===1)return ui(card("<b>Кто ты?</b>\nНазови имя и выбери внешность.")+'<input id="nm" placeholder="Имя" maxlength="20">'+Object.entries(LOOK).map(([k,v])=>`<select id="${k}" style="font:inherit;width:100%;padding:6px;margin-bottom:6px">${v.map(o=>`<option value="${o[1]}">${o[0]}</option>`).join("")}</select>`).join(""),[["Дальше →",()=>{draft={name:esc($("nm").value.trim())||"Незнакомка",hair:$("hair").value,eyes:$("eyes").value,dress:$("dress").value};page=2;render()}]]);
+ ui(card("<b>Выбери тайное общество</b>\nВ Вельмарке четыре общества. Это люди, а не звери: они помогут тебе искать правду.\n\n"+Object.keys(F).map(f=>F[f]+" <b>"+f+"</b>: "+WHY[f]).join("\n")),Object.keys(F).map(f=>[F[f]+" "+f,()=>{s={...draft,f,rep:{},step:0,xp:0,san:100,inv:[],diary:[],trust:"",night:false};page=0;view="map";save();render()}]))}
+// озвучка и музыка
+function speak(t){if(s&&s.set&&!s.set.sound)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[«»]/g,""));u.lang="ru-RU";u.pitch=/Изабель|Серафина|Леди|Мирабель|Горожанка|Эвелин/.test(npc)?1.25:.8;u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+const SONG={map:[57,60,64,69,67,64,60,62],night:[45,0,52,0,48,0,51,0],in:[62,65,69,65,60,64,67,64],fo:[52,59,0,55,57,0,64,0],ca:[50,53,57,56,50,62,61,57]};
+let beat=0;setInterval(()=>{if(!ac||!s||(s.set&&!s.set.sound)||document.hidden)return;const k=view==="map"?(hour===3?"night":"map"):SONG[loc]?loc:["ar","tv","fl","bk","wt","an"].includes(loc)?"in":hour===3?"night":"map",n=SONG[k][beat++%8];if(!n)return;
+ for(const[m,v,d]of[[1,.035,1.4],[.5,beat%4===1?.03:0,2.2]]){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type="triangle";o.frequency.value=440*2**((n-69)/12)*m;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v+.0002,t+.08);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}},430);
 function render(){
- if(!s){$("n").style.display="none";return ui(card("<b>NOCTURNE: город, которого нет</b>\nТы получаешь письмо, написанное твоим почерком: «Не ищи человека, который прислал тебе это письмо».\n\nКак тебя зовут и к кому ты примкнёшь?")+'<input id="nm" placeholder="Имя" maxlength="20">'+Object.entries(LOOK).map(([k,v])=>`<select id="${k}" style="font:inherit;width:100%;padding:8px;margin-bottom:8px">${v.map(o=>`<option value="${o[1]}">${o[0]}</option>`).join("")}</select>`).join(""),Object.keys(F).map(f=>[F[f]+" "+f,()=>{s={hair:$("hair").value,eyes:$("eyes").value,dress:$("dress").value,rep:{},name:esc($("nm").value.trim())||"Незнакомка",f,step:0,xp:0,san:100,inv:[],diary:[],trust:"",night:false};save();render()}]))}
+ if(!s)return intro();
+ npc="";$("m").className=["map","place"].includes(view)?"":"full";
  $("n").style.display="flex";cfg();document.body.style.fontSize=s.set.big?"19px":"16px";if(hour===3){s.night=true}
- const q=Q[s.step],goal=q?`🎯 ${L[q[0]][0]}: ${q[1]}`:"🎯 Глава пройдена. Гуляй и собирай коллекцию.",head=card(goal+(event?"\n✨ "+event:""));s.rep=s.rep||{};$("h").innerHTML=`<b>NOCTURNE</b><br>${s.name} · ур. ${1+(s.xp/50|0)} (${s.xp} оп.) · ${TIME[hour]}, ${weather}`;$("c").height=view==="map"?560:240;
- if(view==="map")ui(head,Object.keys(L).map(k=>[L[k][1]+" "+L[k][0]+(q&&q[0]===k?" ❗":""),()=>go(k)]));
+ const q=Q[s.step],goal=q?`🎯 ${L[q[0]][0]}: ${q[1]}`:"🎯 Глава пройдена. Гуляй и собирай коллекцию.",head=card(goal+(event?"\n✨ "+event:""));s.rep=s.rep||{};$("h").innerHTML=`<b>NOCTURNE</b><br>${s.name} · ур. ${1+(s.xp/50|0)} (${s.xp} оп.) · ${TIME[hour]}, ${weather}`;
+ if(view==="map")ui(card(goal+"\nНажми на здание на карте."+(event?"\n✨ "+event:"")));
  else if(view==="place")ui(head+(msg?card(msg):""),[...(q&&q[0]===loc?[["❗ "+q[1],quest]]:[]),...Object.keys(L[loc][2]).map(n=>["💬 "+n,()=>talk(n)]),["🔍 Осмотреться",search]]);
  else if(view==="diary")ui(card("<b>Дневник</b>\n"+(s.diary.slice(-15).reverse().join("\n\n")||"Пока пусто.")));
  else if(view==="bag")ui(card("<b>Инвентарь и коллекции</b>\n"+(s.inv.join("\n")||"Пусто.")));
@@ -94,24 +114,43 @@ function render(){
 [["map","🗺️ Карта"],["place","🏘️ Место"],["diary","📖 Дневник"],["bag","🎒 Сумка"],["me","👤 Профиль"]].forEach(([v,t])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{view=v;render()};$("n").append(b)});
 // живая картинка
 const c=$("c").getContext("2d");
-const keys=()=>Object.keys(L),pos=i=>[85+(i%3)*155,70+(i/3|0)*108];
+const keys=()=>Object.keys(L),pos=i=>[90+(i%3)*150+((i/3|0)%2?18:-10),130+(i/3|0)*(($("c").height-340)/4)];
 function txt(t,x,y,size,col="#fff"){c.font=size+"px Georgia";c.fillStyle=col;c.textAlign="center";c.fillText(t,x,y)}
 function bar(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
 function house(x,y,w,h){bar(x-w/2,y-h,w,h,"#56444a");c.fillStyle="#7a2228";c.beginPath();c.moveTo(x-w/2-6,y-h);c.lineTo(x,y-h-24);c.lineTo(x+w/2+6,y-h);c.fill();for(const d of[-.3,.15])bar(x+d*w,y-h+8,w*.16,14,hour>1?"#ffcb6b":"#cbb894")}
-function person(x,y,dress,hair,eyes){c.fillStyle=dress;c.beginPath();c.moveTo(x,y-44);c.lineTo(x-16,y);c.lineTo(x+16,y);c.fill();c.fillStyle="#e8b896";c.beginPath();c.arc(x,y-50,10,0,7);c.fill();c.fillStyle=hair;c.beginPath();c.arc(x,y-53,11,3.14,6.28);c.fill();bar(x-5,y-51,3,3,eyes);bar(x+2,y-51,3,3,eyes);if(!s)return;const st=s.style||0,a=s.acc||0;
- if(st===1){bar(x-12,y-54,4,26,hair);bar(x+8,y-54,4,26,hair)}if(st===2)bar(x-5,y-70,10,8,hair);bar(x-10,y-2,7,5,s.shoes||"#0c0c0c");bar(x+3,y-2,7,5,s.shoes||"#0c0c0c");
- if(a===1){bar(x-15,y-61,30,3,"#201418");bar(x-8,y-72,16,11,"#201418")}if(a===2){c.strokeStyle="#ffd86a";c.lineWidth=1;c.strokeRect(x-7,y-53,6,6);c.strokeRect(x+1,y-53,6,6)}if(a===3){bar(x-9,y-42,18,5,"#c8a23a");bar(x+3,y-40,5,15,"#c8a23a")}if(a===4)bar(x-3,y-32,6,6,"#ffd86a")}
-function draw(t){requestAnimationFrame(draw);const H=$("c").height,map=s&&view==="map";
+function person(x,y,dress,hair,eyes,me=true){const E=(a,b,w,h,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x+a,y+b,w,h,0,0,7);c.fill()},P=(col,...q)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<q.length;i+=2)c.lineTo(x+q[i],y+q[i+1]);c.fill()},L2=(col,w,...q)=>{c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.beginPath();for(let i=0;i<q.length;i+=2)c.lineTo(x+q[i],y+q[i+1]);c.stroke()},skin="#eac4a6",o=me?s:{},st=o.style??1,a=o.acc||0;
+ E(0,1,20,4,"#0006");if(st===1)P(hair,-9,-94,9,-94,13,-62,-13,-62);
+ L2("#2a1c1c",6,-5,-40,-5,-3);L2("#2a1c1c",6,5,-40,5,-3);E(-6,-2,5,3,o.shoes||"#0c0c0c");E(6,-2,5,3,o.shoes||"#0c0c0c");
+ P(dress,-12,-76,12,-76,8,-55,19,-14,-19,-14,-8,-55);L2("#c9a24a",2,-8,-55,8,-55);
+ for(const d of[-1,1]){L2(dress,6,11*d,-73,15*d,-58,16*d,-44);E(16*d,-41,3,3.5,skin)}
+ L2(skin,5,0,-79,0,-74);E(0,-87,8,10,skin);P(hair,-9,-87,-8,-97,0,-100,8,-97,9,-87,4,-94,-3,-93);if(st===2)E(0,-101,6,5,hair);
+ E(-3,-88,1.6,1.1,eyes);E(3,-88,1.6,1.1,eyes);L2("#a98068",1,0,-86,.5,-83);L2("#9a3a44",1.4,-2.5,-81,2.5,-81);
+ if(a===1){P("#201418",-15,-96,15,-96,15,-93,-15,-93);P("#201418",-8,-96,-7,-108,7,-108,8,-96)}if(a===2){c.strokeStyle="#ffd86a";c.lineWidth=1;c.strokeRect(x-7,y-91,6,5);c.strokeRect(x+1,y-91,6,5)}if(a===3)L2("#c8a23a",4,-6,-76,6,-76,5,-58);if(a===4)E(0,-68,3,3,"#ffd86a")}
+// город
+function iso(g,x,y,w,h,wall,roof,lit){const F=(col,...q)=>{g.fillStyle=col;g.beginPath();for(let i=0;i<q.length;i+=2)g.lineTo(q[i],q[i+1]);g.fill()},d=w/2;
+ F(wall,x-w,y,x,y+d,x,y+d-h,x-w,y-h);F("#1b1618",x,y+d,x+w,y,x+w,y-h,x,y+d-h);F(roof,x-w,y-h,x,y+d-h,x,y-h-w*.9);F("#241416",x,y+d-h,x+w,y-h,x,y-h-w*.9);
+ g.fillStyle=lit?"#ffc766":"#6d6458";for(let j=4;j<h-4;j+=9){g.fillRect(x-w*.7,y-j-2,2.5,4);g.fillRect(x-w*.3,y-j+2,2.5,4);g.fillRect(x+w*.45,y-j,2,4)}}
+let cache,key="";
+function city(H){if(key===H+"_"+hour)return cache;key=H+"_"+hour;cache=document.createElement("canvas");cache.width=480;cache.height=H;const g=cache.getContext("2d");let n=7;const rnd=()=>(n=n*16807%2147483647)/2147483647;
+ g.fillStyle=["#4b5348","#566050","#453b3c","#161d20"][hour];g.fillRect(0,0,480,H);
+ g.strokeStyle="#172c38";g.lineWidth=30;g.beginPath();g.moveTo(-20,H*.62);g.bezierCurveTo(150,H*.52,300,H*.72,500,H*.56);g.stroke();
+ for(let y=40,row=0;y<H;y+=17,row++)for(let x=(row%2)*17;x<500;x+=34){const q=rnd(),river=Math.abs(y-H*(.62-.1*Math.sin(x/480*6.28)*.55))<30;if(river)continue;
+  if(q<.22){g.fillStyle=q<.11?"#1d3a2a":"#26452f";for(let i=0;i<3;i++){g.beginPath();g.arc(x+i*7-7,y-rnd()*6,7,0,7);g.fill()}}
+  else iso(g,x+rnd()*6,y,9+rnd()*5,10+rnd()*18,["#5a4a40","#4a4548","#625044"][row%3],["#6e2c2a","#39424c","#54382a"][(x+row)%3],hour>1&&rnd()>.35)}
+ return cache}
+function draw(t){requestAnimationFrame(draw);const want=Math.round(480*innerHeight/Math.min(innerWidth,480));if($("c").height!==want)$("c").height=want;const H=want,map=s&&view==="map",off=map?0:H*.5-222;
  bar(0,0,480,H,map?["#4a5a46","#5b7050","#4d3c40","#161a26"][hour]:["#d7a7a0","#9fc4d8","#8a4a5a","#0c0d22"][hour]);
- if(map){c.strokeStyle="#9a8a70";c.lineWidth=14;c.beginPath();for(let i=0;i<5;i++){c.moveTo(30,85+i*108);c.lineTo(450,85+i*108)}c.moveTo(162,20);c.lineTo(162,520);c.moveTo(318,20);c.lineTo(318,520);c.stroke();
-  bar(0,232,480,18,"#274a66");bar(148,228,28,26,"#8a7a68");bar(304,228,28,26,"#8a7a68");
-  keys().forEach((k,i)=>{const[x,y]=pos(i);house(x,y,70,34);txt(L[k][1],x,y-8,22);txt(L[k][0].split(" «")[0],x,y+27,13);if(Q[s.step]&&Q[s.step][0]===k)txt("❗",x+44,y-40,26)});
-  for(let i=0;i<5;i++)txt(["🚶","🚶‍♀️","🐕","🐈‍⬛","🚶"][i],(t/(35+i*9)+i*120)%520-20,96+i*108,18);
- }else{const inside=INSIDE.includes(loc);
-  if(inside){bar(0,0,480,240,"#3a2428");bar(0,190,480,50,"#4a2e1c");bar(30,90,100,100,"#6a5a54");bar(52,130,56,60,"#120808");txt("🔥",80,185,30+Math.sin(t/90)*4);for(let i=0;i<3;i++){bar(330,60+i*40,120,6,"#8a5a32");for(let k=0;k<9;k++)bar(336+k*12,36+i*40,9,24,["#7a2228","#1f5a3c","#a8863f"][(i+k)%3])}bar(185,45,70,70,"#111a2c");txt("🌙",220,90,24);txt("🕯️",290,185,26)}
+ if(map){c.drawImage(city(H),0,0);
+  keys().forEach((k,i)=>{const[x,y]=pos(i),goal=Q[s.step]&&Q[s.step][0]===k;c.fillStyle=goal?"#ffd86a55":"#ffcf8022";c.beginPath();c.ellipse(x,y+8,42,22,0,0,7);c.fill();
+   iso(c,x,y,24,30+(i%3)*8,"#8a7058",["#8a2a30","#2f4a66","#3f5a3a"][i%3],true);if(["tw","ca","st"].includes(k)){iso(c,x-22,y+4,9,48,"#7a6654","#5a2030",true);iso(c,x+22,y+4,9,k==="st"?30:56,"#7a6654","#5a2030",true)}
+   const name=L[k][0].split(" «")[0];c.font="12px Georgia";const w=c.measureText(name).width+26;bar(x-w/2,y+17,w,17,"#160d0fd9");txt(L[k][1]+" "+name,x,y+30,12,goal?"#ffd86a":"#f1e4c4")});
+  for(let i=0;i<5;i++)txt(["🚶","🐕","🐈‍⬛","🚶‍♀️","🦌"][i],(t/(35+i*9)+i*120)%520-20,150+i*(H-300)/5,14);
+ c.save();c.restore()}else{c.save();c.translate(0,off);const inside=INSIDE.includes(loc);bar(0,226,480,H,inside?"#3a2416":"#2a2428");
+  if(inside){bar(0,-off,480,off+240,"#3a2428");bar(0,190,480,50,"#4a2e1c");bar(30,90,100,100,"#6a5a54");bar(52,130,56,60,"#120808");txt("🔥",80,185,30+Math.sin(t/90)*4);for(let i=0;i<3;i++){bar(330,60+i*40,120,6,"#8a5a32");for(let k=0;k<9;k++)bar(336+k*12,36+i*40,9,24,["#7a2228","#1f5a3c","#a8863f"][(i+k)%3])}bar(185,45,70,70,"#111a2c");txt("🌙",220,90,24);txt("🕯️",290,185,26)}
   else{c.beginPath();c.fillStyle=event.startsWith("Красная")?"#c8252f":"#ffe7a8";c.arc(410,40,20,0,7);c.fill();for(let i=0;i<5;i++)house(40+i*102,210,78,70+(i*41+loc.charCodeAt(0))%50);bar(0,210,480,30,"#3b3336")}
-  txt(L[loc][1],240,34,30);txt(L[loc][3],(t/30)%540-30,232,28);if(s){const big=view==="wear";c.save();if(big){bar(170,10,140,225,"#000a");c.translate(240,228);c.scale(2.6,2.6);c.translate(-240,-228)}person(240,228,s.dress||"#6b1524",s.hair||"#1d1210",s.eyes||"#4a2a10");c.restore()}
-  if(inside)return}
+  txt(L[loc][1],240,34,30);txt(L[loc][3],(t/30)%540-30,232,28);if(s){const big=view==="wear";c.save();c.translate(npc?170:240,228);c.scale(big?2.3:1.6,big?2.3:1.6);c.translate(-240,-228);person(240,228,s.dress||"#6b1524",s.hair||"#1d1210",s.eyes||"#4a2a10");c.restore();
+   if(npc&&!/Кот|Кошка|Ворон|Пёс|Сова|Лиса|Кролик|Голос/.test(npc)){const h=[...npc].reduce((q,z)=>q+z.charCodeAt(0),0);c.save();c.translate(320,228);c.scale(1.7,1.7);person(0,0,["#2c2c38","#4a3a24","#233a34","#4a1c28"][h%4],["#c9c4bc","#2a1a12","#8a4a25"][h%3],"#222",false);c.restore()}}
+  c.restore();if(inside)return}
  const fx=!s||!s.set||s.set.fx;
  if(fx&&(hour>1||event.startsWith("Ночь")))for(let i=0;i<(event.startsWith("Ночь")?30:7);i++)txt("🦇",(t/(12+i%9)+i*90)%520-20,35+i*37%150+Math.sin(t/200+i)*14,17);
  if(fx&&["дождь","снег","гроза"].includes(weather))for(let i=0;i<90;i++){const n=weather==="снег";bar((i*53)%480,(i*97+t/(n?20:3))%H,n?3:1,n?3:10,"#cfe0ff")}
