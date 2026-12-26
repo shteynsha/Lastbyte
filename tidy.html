@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Уютный порядок</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+body{font:16px/1.4 system-ui,sans-serif;background:#fff3e6;color:#4a3328;max-width:480px;margin:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 10px 20px}
+button{font:inherit;border:0;border-radius:14px;background:#ff9d7a;color:#3a1d12;padding:12px;width:100%;margin-top:8px}
+button:disabled{opacity:.45}
+.card{background:#fff;border-radius:16px;padding:12px;margin-top:8px;text-align:center}
+#room{position:relative;height:46vh;background:linear-gradient(#cfe8f5 55%,#d9a877 55%);border-radius:18px;margin-top:8px}
+#room span{position:absolute;font-size:40px;padding:4px;border-radius:12px}
+#room .sel{background:#ffe066;transform:scale(1.25)}
+.row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.grid div{background:#fff;border-radius:12px;text-align:center;font-size:34px;padding:8px 0}.grid small{display:block;font-size:12px}
+</style></head><body><main id="app"></main>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand()}
+const CATS=[["🧸 Ящик игрушек",["🧸","🪀","🎲","⚽","🪁"]],["📚 Книжная полка",["📕","📘","📗","📒","📓"]],["🧺 Корзина белья",["🧦","👕","👗","🧣","🧤"]],["🍽️ Кухня",["🍽️","🥄","☕","🍴","🫖"]]];
+const DOLLS=["🪆","👸","🧚","🧜‍♀️","💃","🧝‍♀️","👰","🦸‍♀️"],CARS=["🚗","🚕","🚙","🏎️","🚓","🚒","🚑","🚜"];
+const ACH=[["Первая уборка","Пройди 1 уровень",s=>s.done>=1],["Хозяюшка","Пройди 10 уровней",s=>s.done>=10],["Королева порядка","Пройди 50 уровней",s=>s.done>=50],["Без ошибок","3 уровня чисто",s=>s.clean>=3],["Молния","Успей на время",s=>s.fast>=1],["Копилка","Накопи 200 монет",s=>s.coins>=200],["Коллекционер","Открой 5 предметов",s=>s.own.length>=5],["Вся коллекция","Открой всё",s=>s.own.length>=16]];
+let s={coins:0,done:0,clean:0,fast:0,own:[],ach:[]};
+try{s=Object.assign(s,JSON.parse(localStorage.getItem("tidy")))}catch(e){}
+const save=()=>{try{localStorage.setItem("tidy",JSON.stringify(s))}catch(e){}};
+const $=i=>document.getElementById(i),mix=a=>a.sort(()=>Math.random()-.5);
+let timer,ac;
+function beep(f){try{ac=ac||new(window.AudioContext||webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.07;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.12)}catch(e){}}
+function page(html){clearInterval(timer);$("app").innerHTML=html}
+function btn(text,fn,off){const b=document.createElement("button");b.textContent=text;b.onclick=fn;b.disabled=!!off;$("app").append(b)}
+function check(){const n=ACH.filter(a=>!s.ach.includes(a[0])&&a[2](s));n.forEach(a=>s.ach.push(a[0]));save();return n.map(a=>"🏆 "+a[0]).join(", ")}
+function menu(){page(`<div class="card"><h1>🏠 Уютный порядок</h1><p>🪙 ${s.coins} · уровней: ${s.done}</p></div><div class="card"><b>Как играть:</b><br>1. Нажми на вещь.<br>2. Нажми, куда её убрать.<br>Всё убрано — получаешь монетки!</div>`);
+btn("▶️ Спокойный уровень",()=>level(false));btn("⏱️ На время (монет вдвое больше)",()=>level(true));btn("🪆 Куклы",()=>shop("Куклы",DOLLS));btn("🚗 Машины",()=>shop("Машины",CARS));btn("🏆 Достижения",awards)}
+function level(timed){
+ const size=Math.min(3,Math.floor(s.done/5)),cats=mix([...CATS]).slice(0,2+Math.floor(Math.random()*(size>0?3:2))),count=Math.min(16,5+size*3+Math.floor(Math.random()*3));
+ const items=Array.from({length:count},(_,i)=>{const c=cats[i%cats.length];return{e:c[1][Math.random()*5|0],c:c[0]}});
+ let left=count,sel=null,miss=0,time=count*3;
+ page(`<div class="card" id="info"></div><div id="room"></div><div class="row" id="boxes"></div>`);
+ const info=t=>$("info").textContent=`Осталось: ${left}${timed?" · ⏱️ "+time+" с":""}${t?" · "+t:""}`;
+ const cells=mix([...Array(20).keys()]);
+ mix(items).forEach((it,i)=>{const el=document.createElement("span");el.textContent=it.e;el.style.left=(cells[i]%4*24+2+Math.random()*4)+"%";el.style.top=(Math.floor(cells[i]/4)*19+1+Math.random()*3)+"%";
+  el.onclick=()=>{if(sel)sel.el.className="";sel={el,it};el.className="sel";beep(500);info("Куда уберём?")};$("room").append(el)});
+ cats.forEach(([name])=>{const b=document.createElement("button");b.textContent=name;b.onclick=()=>{
+  if(!sel)return info("Сначала нажми на вещь 👆");
+  if(sel.it.c!==name){miss++;beep(150);return info("Не сюда, попробуй ещё")}
+  sel.el.remove();sel=null;left--;beep(700+(count-left)*30);info("Отлично!");if(!left)win()};$("boxes").append(b)});
+ btn("🏠 В меню",menu);info();
+ if(timed)timer=setInterval(()=>{time--;info();if(time<=0){page(`<div class="card"><h2>⏰ Время вышло</h2></div>`);btn("Ещё раз",()=>level(true));btn("В меню",menu)}},1000);
+ function win(){const pay=Math.max(5,count*2-miss*2)*(timed?2:1);s.coins+=pay;s.done++;if(!miss)s.clean++;if(timed)s.fast++;const a=check();
+  page(`<div class="card"><h2>✨ Чисто!</h2><p>+${pay} 🪙</p><p>${a}</p></div>`);btn("Следующий уровень",()=>level(timed));btn("В меню",menu)}
+}
+function shop(title,list){page(`<div class="card"><h2>${title}</h2><p>🪙 ${s.coins}</p></div><div class="grid">${list.map((e,i)=>`<div>${s.own.includes(e)?e:"❔"}<small>${s.own.includes(e)?"✅":30+i*15+" 🪙"}</small></div>`).join("")}</div>`);
+ const i=list.findIndex(e=>!s.own.includes(e));
+ if(i>=0){const price=30+i*15;btn(`Открыть следующую за ${price} 🪙`,()=>{s.coins-=price;s.own.push(list[i]);beep(900);check();shop(title,list)},s.coins<price)}
+ btn("🏠 В меню",menu)}
+function awards(){page(`<div class="card"><h2>🏆 Достижения</h2></div>`+ACH.map(a=>`<div class="card">${s.ach.includes(a[0])?"🏆":"🔒"} <b>${a[0]}</b><br>${a[1]}</div>`).join(""));btn("🏠 В меню",menu)}
+menu();
+</script></body></html>
