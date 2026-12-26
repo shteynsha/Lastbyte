@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>NOCTURNE</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NOCTURNE">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#110c0e;color:#e9dcc0;font:16px/1.45 Georgia,serif;max-width:480px;margin:auto;padding:env(safe-area-inset-top,0px) 0 80px}
+canvas{width:100%;display:block;border-bottom:2px solid #a8863f}
+main{padding:10px}
+.card{background:#e9dcc0;color:#2b1c14;border-radius:10px;padding:12px;margin-bottom:8px}
+button{font:inherit;width:100%;background:#4a1620;color:#f3e6c6;border:1px solid #a8863f;border-radius:8px;padding:10px;margin-bottom:6px;text-align:left}
+input{font:inherit;width:100%;padding:10px;margin-bottom:8px;border-radius:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:2px;background:#000;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
+nav button{margin:0;text-align:center;padding:8px 0;font-size:12px}
+</style></head><body><header id="h" style="padding:6px 10px;text-align:center;color:#d8b25a"></header><canvas id="c" width="480" height="240"></canvas><main id="m"></main><nav id="n"></nav>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand()}
+const $=i=>document.getElementById(i),R=a=>a[Math.random()*a.length|0];
+// места: название, значок, жители и животные
+const L={
+st:["Чёрная станция","🚂",{"Альфред Кроу":"«Есть поезда, которых нет в расписании. Не садись в них.»","Ворон Морс":"«Не ищи… не ищи…» — повторяет ворон чужим голосом."},"🐦‍⬛"],
+old:["Старый квартал","🏘️",{"Горожанка":"«Не ходи на кладбище после полуночи.»","Кот Пепел":"Пепел трётся о ногу и смотрит в сторону переулка."},"🐈‍⬛"],
+ar:["Архив теней","📚",{"Эдгар Вальден":"«Ты здесь не впервые. Просто книги об этом переписали.»"},"🕯️"],
+ho:["Лечебница","🏚️",{"Доктор Виктор Рейн":"«В моих записях есть то, что ещё не случилось. Твоё имя тоже.»"},"🦇"],
+tw:["Часовая башня","🕰️",{"Мирабель в маске":"«Город помнит тебя лучше, чем ты сама.»"},"🦇"],
+fo:["Туманный лес","🌲",{"Томас с фонарём":"«Хочешь, покажу тропу, которой вчера не было?»","Сова Луна":"Сова смотрит на корни старого дерева. Там что-то блестит.","Лиса Вьюга":"Лиса уходит в туман и оглядывается."},"🦊"],
+ca:["Замок Морвен","🏰",{"Леди Морвен":"«Здесь никто не живёт, дорогая. Проходи.»","Кролик Мартин":"Кролик оставил у твоих ног серебряную пуговицу."},"🐇"]};
+Object.assign(L,{
+dn:["Подземелье","🕳️",{"Пустой страж":"Доспехи пусты, но голова поворачивается за тобой."},"🦇"],
+sq:["Городская площадь","⛲",{"Пёс Феликс":"Феликс виляет хвостом и ведёт тебя к фонтану."},"🐕"],
+cm:["Кладбище","🪦",{"Ворон на ограде":"«Имя… твоё имя…»"},"🦇"],
+tv:["Таверна «Последний фонарь»","🍷",{"Серафина Вольф":"«Здесь слышат всё. Безликие уже спрашивали о тебе.»"},"🐈"],
+fl:["Цветочная лавка","🌷",{"Изабель Вейн":"«Мои цветы распускаются в полночь. Вчера один расцвёл для тебя.»"},"🐕"],
+bk:["Пекарня «Тёплый угол»","🥐",{"Кошка Грета":"Грета спит у тёплой печи и мурчит."},"🐈"],
+wt:["Часовая мастерская","⏱️",{"Ноэль Арден":"«Я однажды остановил время. Никто не заметил.»"},"🕰️"],
+an:["Лавка древностей","🗝️",{"Старый торговец":"«Эту карту я продавал тебе лет тридцать назад.»"},"🕯️"]});
+const INSIDE=["ar","ho","tw","ca","tv","fl","bk","wt","an"];
+// первая глава
+const Q=[
+["st","Заговорить со смотрителем","Альфред: «Впервые тебя вижу… %N». Ты не называла своего имени."],
+["st","Обыскать зал ожидания","Старый билет с твоим именем. Дата: 1897.","🎫 Билет"],
+["st","Подойти к ворону","Морс роняет записку: «Ищи цветы, которые не спят».","✉️ Записка Морса"],
+["fl","Поговорить с Изабель о билете","Изабель: «Твоё имя я уже видела. На надгробии, где пока пусто.»","🌷 Полночный цветок"],
+["tv","Расспросить Серафину","Серафина шепчет: «Эдгар помнит стёртых. Покажи ему билет».","🗝️ Ключ от Архива"],
+["ar","Найти Эдгара Вальдена","Эдгар долго смотрит на билет: «Снова ты».","📖 Пропуск в Архив"],
+["ar","Открыть книгу, которая пишет сама","Запись о девушке, которую никто не помнит: Эвелин Морроу, 21 год.","🖼️ Портрет Эвелин"],
+["ho","Осмотреть архив пациентов","Пациенты видели улицы, которых нет. Последняя карта заполнена твоим почерком.","📋 Карта пациента"],
+["ho","Спуститься в подвал","!fight"],
+["ar","Решить, кому доверять","!trust"],
+["tw","Подняться к механизму часов","Шестерни крутятся от воспоминаний. Вельмарк живой, и он питается памятью.","⚙️ Шестерня памяти"],
+["ar","Прочитать последнюю запись","«Имя зарегистрировано. Дата прибытия: 1897 год. Дата исчезновения: неизвестна».\n\nКонец первой главы. Ты думала, что исследуешь город. Но город всё это время исследовал тебя.","📜 Твоя запись"]];
+const F={"Вороны":"🐦‍⬛","Орден Света":"🏮","Алхимики":"⚗️","Безликие":"🎭"};
+const LOOK={hair:[["Тёмные волосы","#1d1210"],["Рыжие волосы","#a84a1c"],["Светлые волосы","#e0c070"]],eyes:[["Карие глаза","#4a2a10"],["Зелёные глаза","#2f8a4a"],["Серые глаза","#8894a0"]],dress:[["Бордовое платье","#6b1524"],["Изумрудное платье","#1f5a3c"],["Чёрное пальто","#161418"],["Синее платье","#1c2c5a"],["Фиолетовый плащ","#4a2a6a"],["Золотое платье","#8a6a20"]]};
+const WEAR={...LOOK,style:[["Короткие волосы",0],["Длинные волосы",1],["Пучок",2]],shoes:[["Чёрные сапожки","#0c0c0c"],["Коричневые ботинки","#6a3a1c"],["Бордовые туфли","#8a1c2c"]],acc:[["Без аксессуаров",0],["Шляпка",1],["Очки",2],["Шарф",3],["Медальон",4]]};
+const cfg=()=>s.set=s.set||{sound:true,fx:true,big:false};
+const cur=k=>Math.max(0,WEAR[k].findIndex(o=>o[1]===s[k]));
+const points=()=>s.xp+s.inv.length*5+s.step*20;
+let s=null,view="map",loc="st",msg="",event="",hour=1,weather="туман";
+try{s=JSON.parse(localStorage.getItem("noct"))}catch(e){}
+const save=()=>{try{localStorage.setItem("noct",JSON.stringify(s))}catch(e){}};
+const TIME=["Утро","День","Вечер","Ночь"];
+let ac;function tone(f){if(s&&s.set&&!s.set.sound)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+1);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+1)}catch(e){}}
+function ui(html,btns=[]){$("m").innerHTML=html;btns.forEach(([t,f])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{tone(220+Math.random()*200);f()};$("m").append(b)})}
+const card=t=>`<div class="card">${t.replace(/\n/g,"<br>")}</div>`;
+const esc=t=>t.replace(/[<>&]/g,"");
+function say(t){msg=t;s.diary.push(t);save();render();scrollTo(0,0)}
+function item(x){if(!s.inv.includes(x))s.inv.push(x);s.xp+=10}
+function quest(){const q=Q[s.step];if(q[2]==="!fight")return fight();if(q[2]==="!trust")return trust();s.step++;if(q[3])item(q[3]);say(q[2].replace("%N",s.name))}
+function fight(){const win=(t,xp)=>{s.step++;s.xp+=xp;item("💧 Имя плачущей");say(t)};
+ ui(card("Из темноты выходит Плачущая женщина.\n«Верни мне имя…»"),[["🗣️ Назвать имя: Эвелин",()=>win("Она замирает и тает в свете. Враждебности не было.",20)],["🏮 Поднять фонарь",()=>{s.san-=10;win("Свет отгоняет её, но крик остаётся в голове. Рассудок −10.",10)}],["🏃 Убежать",()=>{s.san-=20;say("Ты выбегаешь наверх. Рассудок −20. Придётся вернуться.")}]])}
+function trust(){ui(card("Кому ты доверишься?"),["Эдгару","Альфреду","Изабель"].map(n=>[n,()=>{s.trust=n;s.step++;s.xp+=15;say(`Ты доверилась ${n}. «Тогда иди в Часовую башню», — слышишь в ответ.`)}]))}
+function talk(n){const face=/Кот|Кошка|Ворон|Пёс|Сова|Лиса|Кролик|страж/.test(n)?L[loc][3]:"👤";
+ const head=t=>card(`<b style="font-size:40px">${face}</b> <b>${n}</b> · отношение ${s.rep[n]||0}\n${t}`);
+ const answer=(d,t)=>{s.rep[n]=(s.rep[n]||0)+d;s.diary.push(n+": "+t);save();ui(head(t),[["Попрощаться",render]])};
+ ui(head(L[loc][2][n]),[["«Что происходит с городом?»",()=>answer(1,"Люди исчезают, а мы забываем их имена. Записывай всё.")],["«Ты помнишь меня?»",()=>answer(1,"Кажется… да. Но в этом воспоминании ты старше.")],["«Ты что-то скрываешь!»",()=>answer(-1,"Каждый здесь что-то скрывает. Ты тоже.")],["Уйти",render]])}
+const EVENTS=["Ночь чёрных крыльев: над крышами огромная стая.","Красная луна: жители говорят шёпотом.","Часы без времени: все стрелки замерли.","Пустой поезд: на станцию прибыли только чужие чемоданы.","Праздник фонарей: окна горят золотом.","Письмо из прошлого: «Не верь своей памяти». Почерк твой."];
+function search(){hour=(hour+1)%4;const finds=["📷 Старая фотография","🪙 Монета","🔑 Ржавый ключ","💍 Украшение","🦉 Фигурка совы","📕 Книга"];
+ if(hour===3&&Math.random()<.3){s.san-=5;return say("Теневик копирует твои движения и исчезает. Рассудок −5.")}
+ const x=R(finds);if(s.inv.includes(x))return say("Ничего нового. Только шорох крыльев.");item(x);say("Найдено: "+x)}
+function go(k){loc=k;view="place";msg="";hour=(hour+1)%4;weather=R(["ясно","туман","дождь","снег","гроза"]);event=Math.random()<.25?R(EVENTS):"";if(event){s.diary.push(event);save()}render()}
+const ACH=[["Первый след",()=>s.step>=2],["Друг ворона",()=>s.inv.includes("✉️ Записка Морса")],["Коллекционер: 10 вещей",()=>s.inv.length>=10],["Ночная прогулка",()=>s.night],["Город помнит",()=>s.step>=Q.length]];
+function render(){
+ if(!s){$("n").style.display="none";return ui(card("<b>NOCTURNE: город, которого нет</b>\nТы получаешь письмо, написанное твоим почерком: «Не ищи человека, который прислал тебе это письмо».\n\nКак тебя зовут и к кому ты примкнёшь?")+'<input id="nm" placeholder="Имя" maxlength="20">'+Object.entries(LOOK).map(([k,v])=>`<select id="${k}" style="font:inherit;width:100%;padding:8px;margin-bottom:8px">${v.map(o=>`<option value="${o[1]}">${o[0]}</option>`).join("")}</select>`).join(""),Object.keys(F).map(f=>[F[f]+" "+f,()=>{s={hair:$("hair").value,eyes:$("eyes").value,dress:$("dress").value,rep:{},name:esc($("nm").value.trim())||"Незнакомка",f,step:0,xp:0,san:100,inv:[],diary:[],trust:"",night:false};save();render()}]))}
+ $("n").style.display="flex";cfg();document.body.style.fontSize=s.set.big?"19px":"16px";if(hour===3){s.night=true}
+ const q=Q[s.step],goal=q?`🎯 ${L[q[0]][0]}: ${q[1]}`:"🎯 Глава пройдена. Гуляй и собирай коллекцию.",head=card(goal+(event?"\n✨ "+event:""));s.rep=s.rep||{};$("h").innerHTML=`<b>NOCTURNE</b><br>${s.name} · ур. ${1+(s.xp/50|0)} (${s.xp} оп.) · ${TIME[hour]}, ${weather}`;$("c").height=view==="map"?560:240;
+ if(view==="map")ui(head,Object.keys(L).map(k=>[L[k][1]+" "+L[k][0]+(q&&q[0]===k?" ❗":""),()=>go(k)]));
+ else if(view==="place")ui(head+(msg?card(msg):""),[...(q&&q[0]===loc?[["❗ "+q[1],quest]]:[]),...Object.keys(L[loc][2]).map(n=>["💬 "+n,()=>talk(n)]),["🔍 Осмотреться",search]]);
+ else if(view==="diary")ui(card("<b>Дневник</b>\n"+(s.diary.slice(-15).reverse().join("\n\n")||"Пока пусто.")));
+ else if(view==="bag")ui(card("<b>Инвентарь и коллекции</b>\n"+(s.inv.join("\n")||"Пусто.")));
+ else if(view==="wear")ui(card("<b>👗 Гардероб</b>\nНажимай, чтобы менять. Героиня видна сверху."),[...Object.keys(WEAR).map(k=>[WEAR[k][cur(k)][0]+" ›",()=>{s[k]=WEAR[k][(cur(k)+1)%WEAR[k].length][1];save();render()}]),["✏️ Сменить имя",()=>ui(card("Новое имя:")+'<input id="nm" maxlength="20">',[["Сохранить",()=>{s.name=esc($("nm").value.trim())||s.name;save();render()}]])],["← В профиль",()=>{view="me";render()}]]);
+ else if(view==="set"){const t=(k,n)=>[n+": "+(s.set[k]?"вкл":"выкл"),()=>{s.set[k]=!s.set[k];save();render()}];ui(card("<b>⚙️ Настройки</b>"),[t("sound","🔊 Звук"),t("fx","🌧️ Графика: погода и мыши"),t("big","🔠 Крупный текст"),["↺ Начать заново",()=>ui(card("Стереть весь прогресс?"),[["Да, стереть",()=>{s=null;view="map";try{localStorage.removeItem("noct")}catch(e){}render()}],["Нет",render]])],["← В профиль",()=>{view="me";render()}]])}
+ else ui(card(`<b>${s.name}</b>\n⭐ Очки: ${points()} · вещей: ${s.inv.length} · заданий: ${s.step}/${Q.length}\nФракция: ${F[s.f]} ${s.f}\nУровень ${1+(s.xp/50|0)} · опыт ${s.xp}\nРассудок: ${Math.max(0,s.san)}\nДоверие: ${s.trust||"никому"}\n\n<b>Достижения</b>\n`+ACH.map(a=>(a[1]()?"🏆 ":"🔒 ")+a[0]).join("\n")),[["🕯️ Отдохнуть (рассудок +30)",()=>{s.san=Math.min(100,s.san+30);save();render()}],["👗 Гардероб и внешность",()=>{view="wear";render();scrollTo(0,0)}],["⚙️ Настройки",()=>{view="set";render()}]]);
+}
+[["map","🗺️ Карта"],["place","🏘️ Место"],["diary","📖 Дневник"],["bag","🎒 Сумка"],["me","👤 Профиль"]].forEach(([v,t])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{view=v;render()};$("n").append(b)});
+// живая картинка
+const c=$("c").getContext("2d");
+const keys=()=>Object.keys(L),pos=i=>[85+(i%3)*155,70+(i/3|0)*108];
+function txt(t,x,y,size,col="#fff"){c.font=size+"px Georgia";c.fillStyle=col;c.textAlign="center";c.fillText(t,x,y)}
+function bar(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function house(x,y,w,h){bar(x-w/2,y-h,w,h,"#56444a");c.fillStyle="#7a2228";c.beginPath();c.moveTo(x-w/2-6,y-h);c.lineTo(x,y-h-24);c.lineTo(x+w/2+6,y-h);c.fill();for(const d of[-.3,.15])bar(x+d*w,y-h+8,w*.16,14,hour>1?"#ffcb6b":"#cbb894")}
+function person(x,y,dress,hair,eyes){c.fillStyle=dress;c.beginPath();c.moveTo(x,y-44);c.lineTo(x-16,y);c.lineTo(x+16,y);c.fill();c.fillStyle="#e8b896";c.beginPath();c.arc(x,y-50,10,0,7);c.fill();c.fillStyle=hair;c.beginPath();c.arc(x,y-53,11,3.14,6.28);c.fill();bar(x-5,y-51,3,3,eyes);bar(x+2,y-51,3,3,eyes);if(!s)return;const st=s.style||0,a=s.acc||0;
+ if(st===1){bar(x-12,y-54,4,26,hair);bar(x+8,y-54,4,26,hair)}if(st===2)bar(x-5,y-70,10,8,hair);bar(x-10,y-2,7,5,s.shoes||"#0c0c0c");bar(x+3,y-2,7,5,s.shoes||"#0c0c0c");
+ if(a===1){bar(x-15,y-61,30,3,"#201418");bar(x-8,y-72,16,11,"#201418")}if(a===2){c.strokeStyle="#ffd86a";c.lineWidth=1;c.strokeRect(x-7,y-53,6,6);c.strokeRect(x+1,y-53,6,6)}if(a===3){bar(x-9,y-42,18,5,"#c8a23a");bar(x+3,y-40,5,15,"#c8a23a")}if(a===4)bar(x-3,y-32,6,6,"#ffd86a")}
+function draw(t){requestAnimationFrame(draw);const H=$("c").height,map=s&&view==="map";
+ bar(0,0,480,H,map?["#4a5a46","#5b7050","#4d3c40","#161a26"][hour]:["#d7a7a0","#9fc4d8","#8a4a5a","#0c0d22"][hour]);
+ if(map){c.strokeStyle="#9a8a70";c.lineWidth=14;c.beginPath();for(let i=0;i<5;i++){c.moveTo(30,85+i*108);c.lineTo(450,85+i*108)}c.moveTo(162,20);c.lineTo(162,520);c.moveTo(318,20);c.lineTo(318,520);c.stroke();
+  bar(0,232,480,18,"#274a66");bar(148,228,28,26,"#8a7a68");bar(304,228,28,26,"#8a7a68");
+  keys().forEach((k,i)=>{const[x,y]=pos(i);house(x,y,70,34);txt(L[k][1],x,y-8,22);txt(L[k][0].split(" «")[0],x,y+27,13);if(Q[s.step]&&Q[s.step][0]===k)txt("❗",x+44,y-40,26)});
+  for(let i=0;i<5;i++)txt(["🚶","🚶‍♀️","🐕","🐈‍⬛","🚶"][i],(t/(35+i*9)+i*120)%520-20,96+i*108,18);
+ }else{const inside=INSIDE.includes(loc);
+  if(inside){bar(0,0,480,240,"#3a2428");bar(0,190,480,50,"#4a2e1c");bar(30,90,100,100,"#6a5a54");bar(52,130,56,60,"#120808");txt("🔥",80,185,30+Math.sin(t/90)*4);for(let i=0;i<3;i++){bar(330,60+i*40,120,6,"#8a5a32");for(let k=0;k<9;k++)bar(336+k*12,36+i*40,9,24,["#7a2228","#1f5a3c","#a8863f"][(i+k)%3])}bar(185,45,70,70,"#111a2c");txt("🌙",220,90,24);txt("🕯️",290,185,26)}
+  else{c.beginPath();c.fillStyle=event.startsWith("Красная")?"#c8252f":"#ffe7a8";c.arc(410,40,20,0,7);c.fill();for(let i=0;i<5;i++)house(40+i*102,210,78,70+(i*41+loc.charCodeAt(0))%50);bar(0,210,480,30,"#3b3336")}
+  txt(L[loc][1],240,34,30);txt(L[loc][3],(t/30)%540-30,232,28);if(s){const big=view==="wear";c.save();if(big){bar(170,10,140,225,"#000a");c.translate(240,228);c.scale(2.6,2.6);c.translate(-240,-228)}person(240,228,s.dress||"#6b1524",s.hair||"#1d1210",s.eyes||"#4a2a10");c.restore()}
+  if(inside)return}
+ const fx=!s||!s.set||s.set.fx;
+ if(fx&&(hour>1||event.startsWith("Ночь")))for(let i=0;i<(event.startsWith("Ночь")?30:7);i++)txt("🦇",(t/(12+i%9)+i*90)%520-20,35+i*37%150+Math.sin(t/200+i)*14,17);
+ if(fx&&["дождь","снег","гроза"].includes(weather))for(let i=0;i<90;i++){const n=weather==="снег";bar((i*53)%480,(i*97+t/(n?20:3))%H,n?3:1,n?3:10,"#cfe0ff")}
+ if(fx&&weather==="гроза"&&t%4000<90)bar(0,0,480,H,"#fff9");
+ if(fx&&weather==="туман")for(let i=0;i<5;i++){c.fillStyle="#ddd3";c.beginPath();c.ellipse((t/60+i*130)%650-80,H-60+i%2*20,110,22,0,0,7);c.fill()}}
+$("c").onclick=e=>{if(!s||view!=="map")return;const b=e.target.getBoundingClientRect(),x=(e.clientX-b.left)*480/b.width,y=(e.clientY-b.top)*480/b.width;keys().forEach((k,i)=>{const[a,d]=pos(i);if(Math.abs(x-a)<60&&y>d-60&&y<d+35)go(k)})};
+render();requestAnimationFrame(draw);
+</script></body></html>
