@@ -1,0 +1,899 @@
+<!-- ... existing code ... -->
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      touch-action: pan-y;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Nunito', 'Fredoka', sans-serif;
+      background: #149b9e;
+      color: #2b2118;
+      touch-action: none;
+    }
+<!-- ... existing code ... -->
+    /* Слой летающих частиц */
+    #particle-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+      overflow: hidden;
+    }
+
+    /* Плавающий призрачный элемент при перетаскивании пальцем */
+    #drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 80;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(1.18);
+      filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.35));
+      display: none;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    .drag-target-highlight {
+      outline: 4px dashed #ffe36e !important;
+      outline-offset: 4px;
+      box-shadow: 0 0 0 6px rgba(255, 227, 110, 0.45) !important;
+    }
+    .draggable-item {
+      touch-action: none;
+      cursor: grab;
+    }
+    .draggable-item:active {
+      cursor: grabbing;
+    }
+    .particle {
+<!-- ... existing code ... -->
+  <!-- Слой частиц (крошки, пар, специи, сердечки) -->
+  <div id="particle-layer"></div>
+
+  <!-- Плавающий элемент при перетаскивании пальцем -->
+  <div id="drag-ghost" class="toy-card px-3 py-2 !rounded-3xl gap-1.5">
+    <span id="drag-ghost-emoji" class="text-4xl leading-none"></span>
+    <span id="drag-ghost-label" class="text-xs font-black text-[#3c2a1e] max-w-[110px] truncate"></span>
+  </div>
+
+  <!-- Верхняя панель статуса -->
+  <header class="fixed top-0 left-0 right-0 z-30 p-2.5 sm:p-3 flex items-center justify-between gap-2 pointer-events-none">
+<!-- ... existing code ... -->
+      <div class="leading-tight">
+        <div class="text-xs sm:text-sm font-black text-[#3c2a1e]">Тока-Кухня</div>
+        <div id="hud-food-name" class="text-[11px] font-extrabold text-[#169094]">Тащи продукт пальцем</div>
+      </div>
+    </div>
+
+    <!-- Прогресс готовки -->
+    <div id="hud-progress-wrap" class="toy-card px-3 py-1.5 hidden items-center gap-2 pointer-events-auto !rounded-2xl !shadow-[0_4px_0_#3c2a1e]">
+      <span id="hud-progress-icon" class="text-sm">🔥</span>
+      <div class="w-20 sm:w-28 h-3 rounded-full bg-[#e8dcc8] border-2 border-[#3c2a1e] overflow-hidden">
+        <div id="hud-progress-bar" class="h-full w-0 bg-gradient-to-r from-[#ffe36e] via-[#ff8c42] to-[#2ec98e] transition-all duration-150"></div>
+      </div>
+      <span id="hud-progress-text" class="text-[10px] sm:text-xs font-black text-[#3c2a1e]">Сыро</span>
+    </div>
+
+    <div class="flex items-center gap-1.5 pointer-events-auto">
+      <button id="btn-music" class="toy-btn active px-2.5 h-10 flex items-center justify-center gap-1 text-xs font-black !rounded-2xl" title="Фоновая музыка">
+        <span>🎵</span><span class="hidden sm:inline">Муз</span>
+      </button>
+      <input id="music-volume" type="range" min="0" max="100" value="35" class="hidden sm:block w-16 accent-[#ff5c4d] cursor-pointer" title="Громкость музыки" />
+      <button id="btn-sound" class="toy-btn w-10 h-10 flex items-center justify-center text-lg !rounded-2xl" title="Звуки действий">
+        🔊
+      </button>
+    </div>
+  </header>
+<!-- ... existing ... -->
+        <!-- Деревянный прилавок с тарелкой -->
+        <div class="wood-counter flex flex-col items-center justify-start pt-4">
+          <div id="guest-plate" data-drop-zone="plate" class="draggable-item relative w-52 sm:w-64 h-20 sm:h-24 rounded-[50%] bg-[#ffffff] border-[5px] border-[#3c2a1e] shadow-[0_6px_0_rgba(60,42,30,0.3)] flex items-center justify-center transition-transform duration-200">
+            <div class="w-40 sm:w-52 h-12 sm:h-16 rounded-[50%] border-2 border-[#ffe0ad] flex items-center justify-center px-2">
+              <div id="plate-food-stack" class="flex items-center justify-center gap-1 flex-wrap -translate-y-2"></div>
+            </div>
+            <span id="plate-count-badge" class="hidden absolute -top-2 right-2 bg-[#ffe36e] border-[3px] border-[#3c2a1e] rounded-full px-2 py-0.5 text-[11px] font-black shadow-[0_3px_0_#3c2a1e]">0</span>
+          </div>
+
+          <div class="mt-2.5 flex items-center gap-2 z-10 flex-wrap justify-center px-2">
+            <button id="btn-feed" class="toy-btn toy-btn-coral px-5 py-2 text-sm sm:text-base font-black hidden">
+              😋 Покормить!
+            </button>
+            <button id="btn-clear-plate" class="toy-btn px-3.5 py-2 text-xs font-black hidden">
+              🗑️ Очистить
+            </button>
+            <button id="btn-go-pantry" class="toy-btn toy-btn-amber px-4 py-2 text-sm font-black">
+              🧊 Холодильник
+            </button>
+          </div>
+        </div>
+      </section>
+<!-- ... existing ... -->
+        <!-- Разделочная доска -->
+        <div id="board-drop-zone" data-drop-zone="board" class="relative z-10 w-72 sm:w-80 h-52 sm:h-56 bg-[#e2a765] border-[6px] border-[#4a2a14] rounded-[34px] shadow-[0_10px_0_#4a2a14,0_18px_30px_rgba(0,0,0,0.28)] flex items-center justify-center transition-transform">
+          <!-- Ручка доски -->
+          <div class="absolute -right-7 top-1/2 -translate-y-1/2 w-8 h-16 bg-[#e2a765] border-[5px] border-l-0 border-[#4a2a14] rounded-r-2xl flex items-center justify-center">
+            <div class="w-3 h-7 bg-[#17aeb3] border-[3px] border-[#4a2a14] rounded-full"></div>
+          </div>
+
+          <!-- Ингредиент на доске -->
+          <div id="board-food-area" class="draggable-item flex items-center justify-center gap-1 flex-wrap px-6">
+            <span class="text-sm font-black text-[#6b3e1e]">Перетащи сюда продукт с полки!</span>
+          </div>
+
+          <!-- Перетаскиваемая рука с мультяшным ножом -->
+          <div id="hand-knife" class="draggable-item absolute -top-10 -right-4 sm:-right-2 w-40 h-32 hidden" title="Потяни нож по продукту, чтобы почистить или нарезать">
+            <svg viewBox="0 0 180 120" class="w-full h-full drop-shadow-[0_6px_6px_rgba(0,0,0,0.25)]">
+<!-- ... existing ... -->
+        <div class="wood-counter flex flex-wrap items-start justify-center gap-2 pt-4 px-3">
+          <button id="btn-peel" class="toy-btn toy-btn-amber px-4 py-2 text-sm font-black">🥔 Почистить</button>
+          <button id="btn-chop" class="toy-btn toy-btn-coral px-4 py-2 text-sm font-black">🔪 Нарезать (0/3)</button>
+          <button id="btn-plate-board" class="toy-btn px-4 py-2 text-sm font-black">🍽️ В тарелку</button>
+          <button id="btn-to-stove" class="toy-btn toy-btn-mint px-4 py-2 text-sm font-black">🍳 На плиту →</button>
+        </div>
+      </section>
+<!-- ... existing ... -->
+              <!-- Сковорода (Жарка) -->
+              <div id="pan-visual" data-drop-zone="pan" class="draggable-item relative z-10 w-44 h-16 bg-[#3b4252] border-[5px] border-[#24130c] rounded-b-[28px] rounded-t-lg flex items-center justify-center shadow-[0_6px_0_rgba(0,0,0,0.2)] transition-transform">
+                <div class="absolute -right-14 top-2 w-14 h-5 bg-[#ff5c4d] border-[4px] border-[#24130c] rounded-r-full"></div>
+                <span id="pan-food-emoji" class="text-4xl -translate-y-4 transition-all duration-300"></span>
+              </div>
+
+              <!-- Кастрюля (Варка) -->
+              <div id="pot-visual" data-drop-zone="pot" class="draggable-item hidden relative z-10 w-40 h-28 bg-[#48bfe3] border-[5px] border-[#24130c] rounded-b-[26px] rounded-t-md flex flex-col items-center justify-center shadow-[0_6px_0_rgba(0,0,0,0.2)] transition-transform">
+                <div class="w-full h-5 bg-[#90e0ef] border-b-[4px] border-[#24130c] absolute top-0 left-0 rounded-t-sm overflow-hidden flex justify-around">
+                  <div class="bubble-dot w-3 h-3 bg-white rounded-full mt-1"></div>
+                  <div class="bubble-dot w-2.5 h-2.5 bg-white rounded-full mt-1" style="animation-delay:0.3s"></div>
+                  <div class="bubble-dot w-3 h-3 bg-white rounded-full mt-1" style="animation-delay:0.55s"></div>
+                </div>
+                <span id="pot-food-emoji" class="text-4xl translate-y-1 transition-all duration-300"></span>
+              </div>
+<!-- ... existing ... -->
+        <div class="wood-counter flex flex-wrap items-start justify-center gap-2 pt-4 px-3">
+          <button id="btn-mode-fry" class="toy-btn active px-4 py-2 text-sm font-black">🍳 Жарить</button>
+          <button id="btn-mode-boil" class="toy-btn px-4 py-2 text-sm font-black">🍲 Варить</button>
+          <button id="btn-plate-stove" class="toy-btn toy-btn-mint px-4 py-2 text-sm font-black">🍽️ В тарелку</button>
+          <button id="btn-to-spices" class="toy-btn toy-btn-amber px-4 py-2 text-sm font-black">🧂 Специи →</button>
+          <button id="btn-serve-stove" class="toy-btn toy-btn-coral px-4 py-2 text-sm font-black">🍽️ К гостю!</button>
+        </div>
+      </section>
+<!-- ... existing ... -->
+        <div class="wood-counter flex items-center justify-center gap-3 pt-4">
+          <div id="spice-plate-drop" data-drop-zone="plate" class="draggable-item bg-white border-[4px] border-[#3c2a1e] rounded-[50%] min-w-[7.5rem] px-3 h-14 flex items-center justify-center shadow-[0_4px_0_#3c2a1e] transition-transform">
+            <div id="spice-plate-stack" class="flex items-center justify-center gap-1 -translate-y-1.5">🍽️</div>
+          </div>
+          <button id="btn-serve-spice" class="toy-btn toy-btn-coral px-5 py-2.5 text-sm sm:text-base font-black">
+            😋 К гостю и кормить!
+          </button>
+        </div>
+<!-- ... existing ... -->
+    const state = {
+      zone: 0,
+      food: null,
+      peeled: false,
+      cuts: 0,            // 0..3
+      cookMethod: 'fry',  // 'fry' | 'boil'
+      heat: 2,            // 0..3
+      cookProgress: 0,    // 0..1.3
+      spices: {},
+      plateItems: [],     // Накопленные блюда на сервировочной тарелке
+      soundOn: true,
+      musicOn: true,
+      musicVolume: 0.35,
+      isFeeding: false
+    };
+
+    // =========================================================================
+    // 2. WEB AUDIO API (ФОНООВАЯ МУЗЫКА + СИНТЕЗ ЗВУКОВ ПОД ВСЕ ДЕЙСТВИЯ)
+    // =========================================================================
+    let audioCtx = null;
+    let musicTimer = null;
+    let musicStep = 0;
+    let masterGain = null;
+    let musicGain = null;
+
+    function getCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.9;
+          masterGain.connect(audioCtx.destination);
+
+          musicGain = audioCtx.createGain();
+          musicGain.gain.value = state.musicOn ? state.musicVolume : 0;
+          musicGain.connect(masterGain);
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function startMusicLoop() {
+      if (musicTimer) return;
+      const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880.0, 783.99,
+                     493.88, 659.25, 783.99, 659.25, 523.25, 659.25, 587.33, 493.88];
+      const bass  = [130.81, 0, 196.0, 0, 146.83, 0, 196.0, 0,
+                     123.47, 0, 196.0, 0, 130.81, 0, 146.83, 0];
+      musicTimer = setInterval(() => {
+        if (!state.musicOn) return;
+        const ctx = getCtx();
+        if (!ctx || !musicGain) return;
+        const now = ctx.currentTime;
+        const f = notes[musicStep % notes.length];
+        const b = bass[musicStep % bass.length];
+        musicStep++;
+
+        if (f > 0) {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.14, now + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.34);
+          o.connect(g); g.connect(musicGain);
+          o.start(now); o.stop(now + 0.36);
+        }
+        if (b > 0) {
+          const bo = ctx.createOscillator();
+          const bg = ctx.createGain();
+          bo.type = 'triangle';
+          bo.frequency.setValueAtTime(b, now);
+          bg.gain.setValueAtTime(0.12, now);
+          bg.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          bo.connect(bg); bg.connect(musicGain);
+          bo.start(now); bo.stop(now + 0.44);
+        }
+      }, 310);
+    }
+
+    function updateMusicGain() {
+      const ctx = getCtx();
+      if (ctx && musicGain) {
+        musicGain.gain.setTargetAtTime(state.musicOn ? state.musicVolume : 0, ctx.currentTime, 0.05);
+      }
+    }
+
+    function notifyHaptic(type = 'success') {
+      try {
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred(type);
+      } catch (e) {}
+    }
+
+    const sfx = {
+      pick() {
+        if (!state.soundOn) return;
+        const ctx = getCtx(); if (!ctx) return;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(340, ctx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(620, ctx.currentTime + 0.07);
+        g.gain.setValueAtTime(0.16, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+        o.connect(g); g.connect(masterGain);
+        o.start(); o.stop(ctx.currentTime + 0.1);
+      },
+      drop() {
+        if (!state.soundOn) return;
+        const ctx = getCtx(); if (!ctx) return;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(240, ctx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.09);
+        g.gain.setValueAtTime(0.2, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11);
+        o.connect(g); g.connect(masterGain);
+        o.start(); o.stop(ctx.currentTime + 0.12);
+      },
+      pop() {
+        if (!state.soundOn) return;
+        const ctx = getCtx(); if (!ctx) return;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(420, ctx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(760, ctx.currentTime + 0.08);
+        g.gain.setValueAtTime(0.14, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11);
+        o.connect(g); g.connect(masterGain);
+        o.start(); o.stop(ctx.currentTime + 0.12);
+      },
+      whoosh() {
+        if (!state.soundOn) return;
+        const ctx = getCtx(); if (!ctx) return;
+        const len = Math.floor(ctx.sampleRate * 0.16);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const flt = ctx.createBiquadFilter(); flt.type = 'bandpass';
+        flt.frequency.setValueAtTime(400, ctx.currentTime);
+        flt.frequency.exponentialRampToValueAtTime(1400, ctx.currentTime + 0.15);
+        const g = ctx.createGain(); g.gain.value = 0.12;
+        src.connect(flt); flt.connect(g); g.connect(masterGain);
+        src.start();
+      },
+      chop() {
+        if (!state.soundOn) return;
+        const ctx = getCtx(); if (!ctx) return;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(210, ctx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(55, ctx.currentTime + 0.08);
+        g.gain.setValueAtTime(0.28, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+        o.connect(g); g.connect(masterGain);
+        o.start(); o.stop(ctx.currentTime + 0.1);
+      },
+      peel() {
+        if (!state.soundOn) return;
+        const ctx = getCtx(); if (!ctx) return;
+        const len = Math.floor(ctx.sampleRate * 0.16);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 1800;
+        const g = ctx.createGain(); g.gain.value = 0.2;
+        src.connect(flt); flt.connect(g); g.connect(masterGain);
+        src.start();
+      },
+      knob() {
+        if (!state.soundOn) return;
+        const ctx = getCtx(); if (!ctx) return;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'square';
+        o.frequency.setValueAtTime(920, ctx.currentTime);
+        g.gain.setValueAtTime(0.08, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+        o.connect(g); g.connect(masterGain);
+        o.start(); o.stop(ctx.currentTime + 0.045);
+      },
+      spice() {
+        if (!state.soundOn) return;
+        const ctx = getCtx(); if (!ctx) return;
+        for (let i = 0; i < 3; i++) {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.frequency.setValueAtTime(1200 + Math.random() * 500, ctx.currentTime + i * 0.05);
+          g.gain.setValueAtTime(0.06, ctx.currentTime + i * 0.05);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.05 + 0.06);
+          o.connect(g); g.connect(masterGain);
+          o.start(ctx.currentTime + i * 0.05);
+          o.stop(ctx.currentTime + i * 0.05 + 0.065);
+        }
+      },
+      plateClink() {
+        if (!state.soundOn) return;
+        const ctx = getCtx(); if (!ctx) return;
+        [1046.5, 1567.98].forEach((freq, idx) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.05);
+          g.gain.setValueAtTime(0.12, ctx.currentTime + idx * 0.05);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.05 + 0.22);
+          o.connect(g); g.connect(masterGain);
+          o.start(ctx.currentTime + idx * 0.05);
+          o.stop(ctx.currentTime + idx * 0.05 + 0.24);
+        });
+      },
+      chew() {
+        if (!state.soundOn) return;
+        const ctx = getCtx(); if (!ctx) return;
+        for (let i = 0; i < 4; i++) {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle';
+          const t0 = ctx.currentTime + i * 0.19;
+          o.frequency.setValueAtTime(280 + (i % 2) * 70, t0);
+          o.frequency.exponentialRampToValueAtTime(130, t0 + 0.1);
+          g.gain.setValueAtTime(0.16, t0);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
+          o.connect(g); g.connect(masterGain);
+          o.start(t0); o.stop(t0 + 0.13);
+        }
+      },
+      happyChime() {
+        if (!state.soundOn) return;
+        const ctx = getCtx(); if (!ctx) return;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(f, ctx.currentTime + i * 0.07);
+          g.gain.setValueAtTime(0.14, ctx.currentTime + i * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.07 + 0.25);
+          o.connect(g); g.connect(masterGain);
+          o.start(ctx.currentTime + i * 0.07);
+          o.stop(ctx.currentTime + i * 0.07 + 0.26);
+        });
+      },
+      buzz() {
+        if (!state.soundOn) return;
+        const ctx = getCtx(); if (!ctx) return;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(140, ctx.currentTime);
+        o.frequency.linearRampToValueAtTime(95, ctx.currentTime + 0.28);
+        g.gain.setValueAtTime(0.12, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+        o.connect(g); g.connect(masterGain);
+        o.start(); o.stop(ctx.currentTime + 0.32);
+      },
+      sizzle() {
+        if (!state.soundOn) return;
+        const ctx = getCtx(); if (!ctx) return;
+        const len = Math.floor(ctx.sampleRate * 0.12);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.45));
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const flt = ctx.createBiquadFilter();
+        flt.type = state.cookMethod === 'boil' ? 'bandpass' : 'highpass';
+        flt.frequency.value = state.cookMethod === 'boil' ? 950 : 3200;
+        const g = ctx.createGain(); g.gain.value = 0.05 + state.heat * 0.016;
+        src.connect(flt); flt.connect(g); g.connect(masterGain);
+        src.start();
+      }
+    };
+
+    window.addEventListener('pointerdown', () => {
+      getCtx();
+      if (state.musicOn) startMusicLoop();
+    }, { once: true });
+<!-- ... existing code ... -->
+    function goToZone(idx) {
+      state.zone = idx;
+      document.getElementById('world').style.transform = `translateX(-${idx * 100}%)`;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.zone) === idx);
+      });
+      sfx.whoosh();
+      haptic('light');
+      renderAll();
+    }
+
+    function makeDishSnapshot() {
+      const status = state.cookProgress >= 1.15
+        ? 'burnt'
+        : (state.cookProgress >= 0.55 ? state.cookMethod : (state.cuts > 0 ? 'sliced' : (state.peeled ? 'peeled' : 'raw')));
+      const spiceCount = Object.values(state.spices).reduce((a, b) => a + b, 0);
+      return {
+        id: state.food.id,
+        name: state.food.name,
+        emoji: state.food.emoji,
+        peeled: state.peeled,
+        cuts: state.cuts,
+        status,
+        spices: { ...state.spices },
+        spiceCount
+      };
+    }
+
+    function plateCurrentFood(sourceLabel = 'тарелку') {
+      if (!state.food) {
+        showBubble('Сначала выбери продукт!', '🧊');
+        return false;
+      }
+      state.plateItems.push(makeDishSnapshot());
+      state.food = null;
+      state.peeled = false;
+      state.cuts = 0;
+      state.cookProgress = 0;
+      state.spices = {};
+      sfx.plateClink();
+      notifyHaptic('success');
+      showBubble(`Переложено на ${sourceLabel}!`, '🍽️');
+      renderAll();
+      return true;
+    }
+
+    function renderPantry() {
+      const grid = document.getElementById('pantry-grid');
+      grid.innerHTML = '';
+      FOODS.forEach(f => {
+        const el = document.createElement('button');
+        el.className = `cubby draggable-item ${state.food && state.food.id === f.id ? 'selected' : ''}`;
+        el.innerHTML = `<span class="text-3xl sm:text-4xl leading-none drop-shadow">${f.emoji}</span>
+                        <span class="text-[11px] font-black text-[#fffaf0] drop-shadow">${f.name}</span>`;
+        attachDragSource(el, { type: 'food', food: f, emoji: f.emoji, label: f.name }, () => {
+          state.food = f;
+          state.peeled = false;
+          state.cuts = 0;
+          state.cookProgress = 0;
+          state.spices = {};
+          sfx.pop();
+          haptic('medium');
+          renderAll();
+          showBubble(`Выбрано: ${f.name}`, f.emoji);
+        });
+        grid.appendChild(el);
+      });
+    }
+
+    function renderSpices() {
+      const grid = document.getElementById('spice-grid');
+      grid.innerHTML = '';
+      SPICES.forEach(sp => {
+        const el = document.createElement('button');
+        el.className = 'toy-btn draggable-item py-3 px-2 flex flex-col items-center gap-1';
+        el.innerHTML = `<span class="text-4xl leading-none">${sp.emoji}</span>
+                        <span class="text-xs font-black text-[#3c2a1e]">${sp.name}</span>`;
+        const sprinkle = (clientX, clientY) => {
+          if (!state.food && state.plateItems.length === 0) {
+            showBubble('Сначала выбери продукт!', '🧊');
+            return;
+          }
+          el.classList.remove('shaker-anim');
+          void el.offsetWidth;
+          el.classList.add('shaker-anim');
+          if (state.food) {
+            state.spices[sp.id] = (state.spices[sp.id] || 0) + 1;
+          } else if (state.plateItems.length > 0) {
+            const last = state.plateItems[state.plateItems.length - 1];
+            last.spices[sp.id] = (last.spices[sp.id] || 0) + 1;
+            last.spiceCount = (last.spiceCount || 0) + 1;
+          }
+          sfx.spice();
+          haptic('light');
+          const r = el.getBoundingClientRect();
+          spawnParticles(clientX || (r.left + r.width / 2), clientY || (r.top + r.height / 2), [sp.emoji, '✨'], 7);
+          showBubble(`+ ${sp.name}!`, sp.emoji);
+          renderAll();
+        };
+        attachDragSource(el, { type: 'spice', spice: sp, emoji: sp.emoji, label: sp.name }, (e) => {
+          sprinkle(e.clientX, e.clientY);
+        });
+        grid.appendChild(el);
+      });
+    }
+<!-- ... existing code ... -->
+      // Гость & Сервировочная тарелка
+      const stackEl = document.getElementById('plate-food-stack');
+      const badgeEl = document.getElementById('plate-count-badge');
+      const spiceStackEl = document.getElementById('spice-plate-stack');
+      const totalPlated = state.plateItems.length + (state.food ? 1 : 0);
+
+      let plateHtml = '';
+      state.plateItems.slice(-5).forEach(item => {
+        const filter = item.status === 'burnt'
+          ? 'brightness(0.45) contrast(1.2)'
+          : (item.status === 'fry' || item.status === 'boil' ? 'brightness(0.92) saturate(1.25)' : 'none');
+        plateHtml += `<span class="text-3xl sm:text-4xl drop-shadow" style="filter:${filter}">${item.emoji}</span>`;
+      });
+      if (state.food) {
+        plateHtml += `<span class="text-3xl sm:text-4xl opacity-85">${state.food.emoji}</span>`;
+      }
+      stackEl.innerHTML = plateHtml;
+      spiceStackEl.innerHTML = plateHtml || '🍽️';
+      badgeEl.textContent = String(totalPlated);
+      badgeEl.classList.toggle('hidden', totalPlated === 0);
+
+      document.getElementById('btn-feed').classList.toggle('hidden', totalPlated === 0);
+      document.getElementById('btn-clear-plate').classList.toggle('hidden', totalPlated === 0);
+<!-- ... existing code ... -->
+    document.getElementById('btn-music').addEventListener('click', (e) => {
+      state.musicOn = !state.musicOn;
+      getCtx();
+      startMusicLoop();
+      updateMusicGain();
+      e.currentTarget.classList.toggle('active', state.musicOn);
+      sfx.pop();
+    });
+
+    const volSlider = document.getElementById('music-volume');
+    if (volSlider) {
+      volSlider.addEventListener('input', (e) => {
+        state.musicVolume = Number(e.target.value) / 100;
+        updateMusicGain();
+      });
+    }
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      state.soundOn = !state.soundOn;
+      e.currentTarget.textContent = state.soundOn ? '🔊' : '🔇';
+    });
+
+    document.getElementById('btn-plate-board').addEventListener('click', () => plateCurrentFood('тарелку'));
+    document.getElementById('btn-plate-stove').addEventListener('click', () => plateCurrentFood('тарелку'));
+    document.getElementById('btn-clear-plate').addEventListener('click', () => {
+      state.plateItems = [];
+      sfx.pop();
+      renderAll();
+    });
+<!-- ... existing code ... -->
+    // Режимы и огонь плиты
+    document.getElementById('btn-mode-fry').addEventListener('click', () => {
+      state.cookMethod = 'fry';
+      sfx.knob();
+      renderAll();
+    });
+    document.getElementById('btn-mode-boil').addEventListener('click', () => {
+      state.cookMethod = 'boil';
+      sfx.knob();
+      renderAll();
+    });
+    document.querySelectorAll('.heat-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        state.heat = Number(b.dataset.heat);
+        sfx.knob();
+        haptic('light');
+        renderAll();
+      });
+    });
+    document.getElementById('stove-knob').addEventListener('click', () => {
+      state.heat = (state.heat + 1) % 4;
+      sfx.knob();
+      haptic('light');
+      renderAll();
+    });
+
+    // =========================================================================
+    // 5B. ЕДИНЫЙ POINTER DRAG-AND-DROP (ПАЛЕЦ / МЫШЬ) ДЛЯ ВСЕХ ЗОН
+    // =========================================================================
+    const dragState = {
+      active: false,
+      payload: null,
+      startX: 0,
+      startY: 0,
+      moved: false,
+      sourceEl: null,
+      lastKnifeX: 0,
+      lastKnifeY: 0,
+      hoverZoneEl: null
+    };
+
+    const dragGhost = document.getElementById('drag-ghost');
+    const dragGhostEmoji = document.getElementById('drag-ghost-emoji');
+    const dragGhostLabel = document.getElementById('drag-ghost-label');
+
+    function attachDragSource(el, payload, onTap) {
+      el.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        getCtx();
+        if (state.musicOn) startMusicLoop();
+        dragState.active = true;
+        dragState.payload = payload;
+        dragState.startX = e.clientX;
+        dragState.startY = e.clientY;
+        dragState.lastKnifeX = e.clientX;
+        dragState.lastKnifeY = e.clientY;
+        dragState.moved = false;
+        dragState.sourceEl = el;
+      });
+      el._onTap = onTap;
+    }
+
+    // Делаем нож, продукт на доске, посуду и тарелку перетаскиваемыми
+    attachDragSource(document.getElementById('hand-knife'), { type: 'knife', emoji: '🔪', label: 'Нож' }, () => {
+      if (state.food && !state.peeled) document.getElementById('btn-peel').click();
+      else document.getElementById('btn-chop').click();
+    });
+    attachDragSource(document.getElementById('board-food-area'), { type: 'board-food', emoji: '🍽️', label: 'На доске' }, null);
+    attachDragSource(document.getElementById('pan-visual'), { type: 'cooked-pan', emoji: '🍳', label: 'Из сковороды' }, () => plateCurrentFood('тарелку'));
+    attachDragSource(document.getElementById('pot-visual'), { type: 'cooked-pot', emoji: '🍲', label: 'Из кастрюли' }, () => plateCurrentFood('тарелку'));
+    attachDragSource(document.getElementById('guest-plate'), { type: 'plate', emoji: '🍽️', label: 'Тарелка' }, null);
+    attachDragSource(document.getElementById('spice-plate-drop'), { type: 'plate', emoji: '🍽️', label: 'Тарелка' }, null);
+
+    function findDropZoneAt(x, y) {
+      const prevDisplay = dragGhost.style.display;
+      dragGhost.style.display = 'none';
+      const hit = document.elementFromPoint(x, y);
+      dragGhost.style.display = prevDisplay;
+      if (!hit) return null;
+      return hit.closest('[data-drop-zone], #char-svg, #char-wrap, .tab-btn');
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragState.active) return;
+      const dx = e.clientX - dragState.startX;
+      const dy = e.clientY - dragState.startY;
+      if (!dragState.moved && Math.hypot(dx, dy) > 10) {
+        dragState.moved = true;
+        sfx.pick();
+        haptic('light');
+        const p = dragState.payload;
+        dragGhostEmoji.textContent = p.type === 'board-food' && state.food ? state.food.emoji : p.emoji;
+        dragGhostLabel.textContent = p.type === 'board-food' && state.food ? state.food.name : p.label;
+        dragGhost.style.display = 'flex';
+      }
+      if (!dragState.moved) return;
+
+      dragGhost.style.left = `${e.clientX}px`;
+      dragGhost.style.top = `${e.clientY}px`;
+
+      // Ведение ножом по доске — чистка и нарезка на лету
+      if (dragState.payload.type === 'knife' && state.food) {
+        const dist = Math.hypot(e.clientX - dragState.lastKnifeX, e.clientY - dragState.lastKnifeY);
+        if (dist > 68) {
+          dragState.lastKnifeX = e.clientX;
+          dragState.lastKnifeY = e.clientY;
+          if (!state.peeled) {
+            state.peeled = true;
+            sfx.peel();
+            spawnParticles(e.clientX, e.clientY, ['✨', state.food.emoji], 6);
+            renderAll();
+          } else if (state.cuts < 3) {
+            state.cuts++;
+            sfx.chop();
+            spawnParticles(e.clientX, e.clientY, ['💥', state.food.emoji], 7);
+            renderAll();
+          }
+        }
+      }
+
+      const target = findDropZoneAt(e.clientX, e.clientY);
+      if (dragState.hoverZoneEl && dragState.hoverZoneEl !== target) {
+        dragState.hoverZoneEl.classList.remove('drag-target-highlight');
+      }
+      dragState.hoverZoneEl = target;
+      if (target && target.dataset && target.dataset.dropZone) {
+        target.classList.add('drag-target-highlight');
+      }
+
+      // Авто-переключение зоны при наведении на нижнюю кнопку навигации
+      if (target && target.classList && target.classList.contains('tab-btn')) {
+        const z = Number(target.dataset.zone);
+        if (z !== state.zone) goToZone(z);
+      }
+    }, { passive: true });
+
+    function finishDrag(e) {
+      if (!dragState.active) return;
+      const payload = dragState.payload;
+      const moved = dragState.moved;
+      const sourceEl = dragState.sourceEl;
+
+      if (dragState.hoverZoneEl) {
+        dragState.hoverZoneEl.classList.remove('drag-target-highlight');
+      }
+      dragGhost.style.display = 'none';
+      dragState.active = false;
+      dragState.payload = null;
+      dragState.hoverZoneEl = null;
+
+      if (!moved) {
+        if (sourceEl && typeof sourceEl._onTap === 'function') {
+          sourceEl._onTap(e);
+        }
+        return;
+      }
+
+      const target = findDropZoneAt(e.clientX, e.clientY);
+      const zoneName = target && target.dataset ? target.dataset.dropZone : null;
+      const hitChar = target && (target.id === 'char-svg' || target.id === 'char-wrap' || target.closest('#char-wrap'));
+
+      if (payload.type === 'food') {
+        state.food = payload.food;
+        state.peeled = false;
+        state.cuts = 0;
+        state.cookProgress = 0;
+        state.spices = {};
+        if (zoneName === 'board') {
+          goToZone(2);
+          sfx.drop();
+          showBubble(`${payload.food.name} на доске!`, payload.food.emoji);
+        } else if (zoneName === 'pan') {
+          state.cookMethod = 'fry';
+          goToZone(3);
+          sfx.drop();
+          showBubble('Жарим!', '🍳');
+        } else if (zoneName === 'pot') {
+          state.cookMethod = 'boil';
+          goToZone(3);
+          sfx.drop();
+          showBubble('Варим!', '🍲');
+        } else if (zoneName === 'plate' || hitChar) {
+          plateCurrentFood('тарелку');
+          if (hitChar) feedGuest();
+        } else {
+          sfx.drop();
+          showBubble(`Выбрано: ${payload.food.name}`, payload.food.emoji);
+        }
+      } else if (payload.type === 'spice') {
+        const sp = payload.spice;
+        if (state.food) {
+          state.spices[sp.id] = (state.spices[sp.id] || 0) + 1;
+        } else if (state.plateItems.length > 0) {
+          const last = state.plateItems[state.plateItems.length - 1];
+          last.spices[sp.id] = (last.spices[sp.id] || 0) + 1;
+          last.spiceCount = (last.spiceCount || 0) + 1;
+        }
+        sfx.spice();
+        spawnParticles(e.clientX, e.clientY, [sp.emoji, '✨'], 9);
+        showBubble(`Посыпано: ${sp.name}!`, sp.emoji);
+      } else if (payload.type === 'cooked-pan' || payload.type === 'cooked-pot' || payload.type === 'board-food') {
+        if (hitChar) {
+          plateCurrentFood('тарелку');
+          feedGuest();
+        } else if (zoneName === 'plate' || zoneName === 'board' || zoneName === 'pan' || zoneName === 'pot') {
+          if (zoneName === 'pan') { state.cookMethod = 'fry'; goToZone(3); sfx.drop(); }
+          else if (zoneName === 'pot') { state.cookMethod = 'boil'; goToZone(3); sfx.drop(); }
+          else if (zoneName === 'board') { goToZone(2); sfx.drop(); }
+          else plateCurrentFood('тарелку');
+        }
+      } else if (payload.type === 'plate') {
+        if (hitChar || state.zone === 0) {
+          feedGuest();
+        }
+      }
+
+      renderAll();
+    }
+
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', finishDrag);
+
+    // Кормление персонажа
+    function feedGuest() {
+      const totalPlated = state.plateItems.length + (state.food ? 1 : 0);
+      if (totalPlated === 0 || state.isFeeding) return;
+      state.isFeeding = true;
+      if (state.food) {
+        state.plateItems.push(makeDishSnapshot());
+        state.food = null;
+      }
+      const eatenItems = [...state.plateItems];
+      sfx.chew();
+      haptic('medium');
+
+      const eyesN = document.getElementById('eyes-normal');
+      const eyesH = document.getElementById('eyes-happy');
+      const mouth = document.getElementById('mouth-group');
+      const armL = document.getElementById('arm-left');
+      const armR = document.getElementById('arm-right');
+      const stackEl = document.getElementById('plate-food-stack');
+
+      stackEl.style.transform = 'translateY(-110px) scale(0.35)';
+      mouth.classList.add('mouth-chew');
+      armL.style.transform = 'rotate(42deg)';
+      armR.style.transform = 'rotate(-42deg)';
+
+      setTimeout(() => {
+        mouth.classList.remove('mouth-chew');
+        armL.style.transform = '';
+        armR.style.transform = '';
+        stackEl.style.transform = '';
+
+        const cr = document.getElementById('char-svg').getBoundingClientRect();
+        const hasBurnt = eatenItems.some(i => i.status === 'burnt');
+        const totalChili = eatenItems.reduce((acc, i) => acc + (i.spices.chili || 0), 0);
+
+        if (hasBurnt) {
+          sfx.buzz();
+          notifyHaptic('error');
+          showBubble('Ой, подгорело!', '😅');
+        } else if (totalChili >= 2) {
+          sfx.buzz();
+          notifyHaptic('warning');
+          showBubble('Ого, остренько!', '🌶️');
+          spawnParticles(cr.left + cr.width / 2, cr.top + cr.height / 2, ['🔥', '🌶️'], 10);
+        } else {
+          sfx.happyChime();
+          notifyHaptic('success');
+          eyesN.classList.add('hidden');
+          eyesH.classList.remove('hidden');
+          showBubble('Ням-ням! Очень вкусно!', '💖');
+          spawnParticles(cr.left + cr.width / 2, cr.top + cr.height / 2, ['💖', '⭐', '✨'], 12);
+          setTimeout(() => {
+            eyesN.classList.remove('hidden');
+            eyesH.classList.add('hidden');
+          }, 2200);
+        }
+
+        state.plateItems = [];
+        state.cookProgress = 0;
+        state.spices = {};
+        state.isFeeding = false;
+        renderAll();
+      }, 1050);
+    }
+
+    document.getElementById('btn-feed').addEventListener('click', feedGuest);
+<!-- ... existing code ... -->
