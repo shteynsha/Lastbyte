@@ -1,0 +1,109 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Городской магнат</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font:14px system-ui;background:#14352c;color:#fff;max-width:480px;margin:auto;padding:calc(6px + env(safe-area-inset-top,0px)) 5px 20px;text-align:center}
+button,input{font:inherit;border:0;border-radius:10px;padding:10px;margin:4px 0;width:100%}button{background:#e8b64c;color:#2a1d05;font-weight:700}
+#b{display:grid;grid-template-columns:1.3fr repeat(7,1fr) 1.3fr;grid-template-rows:56px repeat(7,42px) 56px;gap:2px}
+.f{background:#f6efdc;color:#222;border-radius:5px;font-size:15px;line-height:1.1;overflow:hidden;display:flex;flex-direction:column;align-items:center;border:2px solid transparent}
+.f u{height:7px;width:100%;flex:none}.f small{font-size:8px}
+#mid{grid-area:2/2/9/9;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:6px;background:#1d4a3d;border-radius:8px}
+.p{display:flex;justify-content:space-between;background:#0004;border-radius:8px;padding:5px 9px;margin-top:4px}body{min-height:100vh}body.menu{background:radial-gradient(circle at 50% 20%,#ff6a3d,#c3142f 55%,#4a0620)}
+.top{display:flex;gap:6px;align-items:center;background:#0005;border-radius:30px;padding:5px 10px;font-weight:700;justify-content:space-between}
+.logo{font-size:38px;font-weight:900;font-style:italic;color:#ffe14d;text-shadow:3px 4px 0 #7a0a1e;transform:rotate(-4deg);margin:14px 0}
+.menu button{border-radius:30px;font-size:18px;padding:14px;border:3px solid #fff;box-shadow:0 5px 0 #0006}
+.menu button:nth-of-type(1){background:#2fbf55;color:#fff}.menu button:nth-of-type(2){background:#2386e8;color:#fff}.menu button:nth-of-type(3){background:#ffcc22}.menu button:nth-of-type(4){background:#9b4de0;color:#fff}
+svg{vertical-align:middle}#wrap{position:relative;margin:5px 0}#b{aspect-ratio:1/1.08;grid-template-rows:1.3fr repeat(7,1fr) 1.3fr!important}
+.f{position:relative;background:linear-gradient(#cfeaff 45%,#f6efdc 45%);min-height:0}.f span{position:absolute;bottom:0;left:0;right:0;line-height:0}.f span svg{margin:0 -5px}
+#mid{background:#cfe8c0;color:#173a22;padding:3px;gap:2px;min-height:0;overflow:hidden}
+#ar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}.c{background:#0005;border-radius:10px;border:2px solid;padding:2px;font-size:12px}.c.on{box-shadow:0 0 10px 2px #ffe14d;background:#0008}.ban{background:#d32f2f;color:#fff;border:3px solid #fff;font-weight:900;font-size:17px;padding:5px;transform:rotate(-24deg);margin:22px 0}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:center}.cd{background:#fff;color:#111;border-radius:8px;overflow:hidden;font-size:12px}.cd h4{padding:6px;color:#fff;text-shadow:0 1px 2px #000}.cd p{display:flex;justify-content:space-between;padding:1px 8px}
+#cards{position:fixed;inset:0;overflow:auto;background:#14352c;padding:8px;display:none;z-index:5}</style></head><body><div id="a"></div>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand()}
+const A=document.getElementById("a"),esc=t=>String(t).replace(/[<>&"]/g,"").slice(0,12),R=n=>Math.random()*n|0;
+const TOK=["🎩","🚗","🐕","🐈","🦊","🐸"],PC=["#e53935","#1e88e5","#43a047","#8e24aa","#fb8c00","#00897b"],GC=["#8d5a3b","#6fc3e8","#e064a8","#f08a24","#d8372f","#2e7d4f"];
+const NAMES=[["Тихая","Мельничная","Садовая"],["Речная","Лодочная","Портовая"],["Цветочная","Ярмарочная","Театральная"],["Часовая","Ратушная","Банковская"],["Фонарная","Оперная","Соборная"],["Дворцовая","Королевская","Замковая"]];
+const B=[];{let g=0,i=0;for(const ch of "SssCsTRsJssCRsssPssTsRCsGsRsCsss".slice(0,32)){
+ if(ch==="s"){const gr=g/3|0,p=60+g*20;B.push({t:"s",n:NAMES[gr][g%3],g:gr,p});g++}else B.push({t:ch,n:{S:"Старт",C:"Шанс",T:"Налог",R:"Вокзал "+(++i),J:"Тюрьма",P:"Парковка",G:"В тюрьму"}[ch],p:ch==="R"?200:0})}}
+const ICON={S:"🏁",C:"❓",T:"💸",R:"🚂",J:"🚓",P:"🅿️",G:"👮",s:""};
+const CARDS=[["Премия от банка",100],["Ты выиграла конкурс",50],["Штраф за парковку",-40],["Ремонт крыши",-90],["Подарок от тёти",120],["Сломалась машина",-60]];
+let G=null,me=0,local=false,peer,conns=[],host=null,code="",name="";
+const P=()=>G.players[G.turn],log=t=>{G.log.unshift(t);G.log.length=Math.min(G.log.length,3)};
+const LOOK={skin:["Кожа",["#f8d7bd","#eab892","#c98d66","#8d5a3b"]],style:["Причёска",["Короткие","Длинные","Пучок","Хвостики","Кудри"]],hair:["Волосы",["#1c1310","#6b3a1f","#d9a441","#b5331f","#e86fb0","#4f7de0","#d9d9e3"]],eyes:["Глаза",["#4a2a12","#111111","#2f6fd0","#57b8e8","#2e8b4a","#8a9a2e","#8a8f99","#c98a1a","#7a3fc0","#d0304a"]],top:["Одежда",["#e53935","#1e88e5","#43a047","#8e24aa","#fb8c00","#ec407a","#222222","#f5f5f5","#00897b","#fdd835"]],cloth:["Фасон",["Футболка","Платье","Худи","Костюм"]],shoes:["Обувь",["#222222","#ffffff","#8b4a22","#e53935","#1e88e5","#ec407a","#ffd23b"]]};
+const KEYS=Object.keys(LOOK),clean=l=>Object.fromEntries(KEYS.map(k=>[k,Math.abs((l&&l[k])|0)%LOOK[k][1].length]));
+function av(l,h){const v=k=>LOOK[k][1][l[k]],st=l.style,cl=l.cloth,hc=v("hair"),t=v("top");
+ return`<svg viewBox="0 0 60 90" height="${h}" width="${h*2/3}">${st===1?`<rect x="12" y="16" width="36" height="38" rx="14" fill="${hc}"/>`:""}${st===3?`<circle cx="10" cy="30" r="8" fill="${hc}"/><circle cx="50" cy="30" r="8" fill="${hc}"/>`:""}<path d="M24 66v16M36 66v16" stroke="${cl===3?"#2a2a3a":v("skin")}" stroke-width="7"/><ellipse cx="22" cy="84" rx="8" ry="4.5" fill="${v("shoes")}" stroke="#000"/><ellipse cx="38" cy="84" rx="8" ry="4.5" fill="${v("shoes")}" stroke="#000"/><path d="${cl===1?"M20 42h20l10 30H10z":"M18 42h24l3 26H15z"}" fill="${t}" stroke="#0006"/><path d="M19 45l-8 20M41 45l8 20" stroke="${t}" stroke-width="6" stroke-linecap="round"/>${cl===2?'<path d="M24 56h12v8H24z" fill="#0003"/>':""}${cl===3?'<path d="M27 42h6l-1 18-2 3-2-3z" fill="#fff"/>':""}<circle cx="30" cy="26" r="17" fill="${v("skin")}"/><path d="M13 25Q13 7 30 8T47 25Q38 16 30 17T13 25" fill="${hc}"/>${st===2?`<circle cx="30" cy="7" r="7" fill="${hc}"/>`:""}${st===4?[15,22,30,38,45].map((x,i)=>`<circle cx="${x}" cy="${[20,12,10,12,20][i]}" r="7" fill="${hc}"/>`).join(""):""}<circle cx="23" cy="28" r="3.6" fill="#fff"/><circle cx="37" cy="28" r="3.6" fill="#fff"/><circle cx="23" cy="28" r="2.4" fill="${v("eyes")}"/><circle cx="37" cy="28" r="2.4" fill="${v("eyes")}"/><path d="M25 36q5 4 10 0" stroke="#8a2a3a" fill="none" stroke-width="2"/></svg>`}
+let U={coins:100,games:0,points:0,look:{},last:0,name:""};try{Object.assign(U,JSON.parse(localStorage.getItem("magnat")))}catch(e){}U.look=clean(U.look);
+const keep=()=>{try{localStorage.setItem("magnat",JSON.stringify(U))}catch(e){}};
+function reward(){const i=local?0:me,q=G.players[i];if(!q||U.last===G.id)return;const worth=Math.max(0,q.m)+Object.keys(G.own).filter(k=>G.own[k]===i).reduce((a,k)=>a+B[k].p,0),win=!q.out;G.got=[Math.floor(worth/10)+(win?200:20),win?100:30];U.points+=G.got[0];U.coins+=G.got[1];U.games++;U.last=G.id;keep()}
+const newG=()=>({ev:{n:0,l:[]},id:Date.now(),players:[],own:{},h:{},turn:0,phase:"lobby",dice:[1,1],log:[]});
+const join=(n,l)=>G.players.push({n,look:clean(l||{style:R(5),hair:R(7),eyes:R(10),top:R(10),cloth:R(4),shoes:R(7),skin:R(4)}),m:1500,pos:0,jail:false,out:false});
+function full(i,g){return B.every((f,k)=>f.g!==g||G.own[k]===i)}
+function rent(k){const f=B[k],o=G.own[k];if(f.t==="R")return 25*2**(B.filter((x,j)=>x.t==="R"&&G.own[j]===o).length-1);return Math.round(f.p*.12)*(G.h[k]?1+G.h[k]*3:full(o,f.g)?2:1)}
+const fx=t=>G.ev.l.push(t);
+function pay(p,sum,to){fx("pay");p.m-=sum;if(to)to.m+=Math.min(sum,sum+p.m);if(p.m<0){p.out=true;const i=G.players.indexOf(p);for(const k in G.own)if(G.own[k]===i){delete G.own[k];delete G.h[k]}log(p.n+" — банкрот 💥")}}
+function next(){const left=G.players.filter(p=>!p.out);if(left.length<2){G.phase="end";fx("win");log("🏆 Победитель: "+left[0].n);return}do{G.turn=(G.turn+1)%G.players.length}while(P().out);G.phase="roll"}
+function act(i,a){if(a==="start"){if(i===0&&G.phase==="lobby"&&G.players.length>1){G.phase="roll";log("Игра началась!")}return sync()}
+ if(i!==G.turn||G.phase==="lobby"||G.phase==="end")return;const p=P();G.ev={n:G.ev.n+1,l:[]};
+ if(a==="roll"&&G.phase==="roll"){if(p.jail){p.jail=false;log(p.n+" платит 50 и выходит из тюрьмы");pay(p,50);if(p.out){next();return sync()}}
+  p.from=p.pos;fx("roll");const d=G.dice=[1+R(6),1+R(6)],s=d[0]+d[1];if(p.pos+s>=32)p.m+=200;p.pos=(p.pos+s)%32;G.phase="act";const k=p.pos,f=B[k];log(`${p.n}: ${s} → ${f.n}`);
+  if(f.t==="G"){p.pos=B.findIndex(x=>x.t==="J");p.jail=true;fx("jail")}else if(f.t==="T")pay(p,100);else if(f.t==="C"){const c=R(CARDS.length),[t,v]=CARDS[c];log("❓ "+t+" "+(v>0?"+":"")+v);v>0?p.m+=v:pay(p,-v)}
+  else if(G.own[k]!==undefined&&G.own[k]!==G.turn){const v=rent(k),o=G.players[G.own[k]];log(`Аренда ${v} → ${o.n}`);pay(p,v,o)}
+  if(p.out)next()}
+ else if(G.phase==="act"){const k=p.pos,f=B[k];
+  if(a==="buy"&&f.p&&G.own[k]===undefined&&p.m>=f.p){p.m-=f.p;G.own[k]=i;fx("buy");log(p.n+" покупает: "+f.n)}
+  if(a[0]==="h"){const j=+a.slice(1),x=B[j],c=50+x.g*25;if(G.own[j]===i&&x.t==="s"&&full(i,x.g)&&(G.h[j]||0)<4&&p.m>=c){p.m-=c;G.h[j]=(G.h[j]||0)+1;fx("buy");log("🏠 Дом: "+x.n)}}
+  if(a==="end"){if(G.dice[0]===G.dice[1]&&!p.jail){G.phase="roll";log("Дубль! Ещё ход")}else next()}}
+ sync()}
+const send=a=>local?act(G.turn,a):host?host.send({a}):act(0,a);
+function sync(){conns.forEach(c=>c.open&&c.send({G,me:c.pl}));render()}
+// музыка и звуки (свои мелодии)
+let ac,muted=false,beat=0,seen="",jailUntil=0,song;
+function tone(f,d=.15,v=.08,at=0,type="triangle"){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+addEventListener("pointerdown",()=>{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume()});
+setInterval(()=>{if(Date.now()<jailUntil||document.hidden)return;const n=[523,0,659,784,0,659,587,0,494,0,587,740,0,587,523,0][beat++%16];if(n){tone(n,.25,.03);if(beat%4===1)tone(n/4,.5,.05)}},260);
+function bees(){jailUntil=Date.now()+7000;const tune=()=>[330,349,330,349,392,330,294,330,349,392,440,392,349,330,294,262].forEach((f,i)=>{tone(f,.3,.05,i*.3,"sawtooth");tone(f*1.02,.3,.03,i*.3,"sawtooth")});
+ if(muted)return;try{song=new Audio("jail.mp3");song.play().catch(tune);setTimeout(()=>song.pause(),7000)}catch(e){tune()}}
+function sounds(){const key=G.id+":"+G.ev.n;if(key===seen)return;seen=key;G.ev.l.forEach(t=>{if(t==="roll")for(let i=0;i<8;i++)tone(150+Math.random()*500,.05,.1,i*.06,"square");
+ if(t==="buy")[880,1175,1568].forEach((f,i)=>tone(f,.25,.1,.5+i*.1));if(t==="pay")[500,350].forEach((f,i)=>tone(f,.2,.09,.5+i*.15));if(t==="win")[523,659,784,1047].forEach((f,i)=>tone(f,.4,.1,i*.2));if(t==="jail")setTimeout(bees,600)})}
+// рисунки
+const house=(col,i)=>{const h=8+i%3*3;return`<svg viewBox="0 0 24 20" width="24" height="20"><rect x="4" y="${18-h}" width="16" height="${h}" fill="${col}" stroke="#333" stroke-width=".6"/><path d="M2 ${18-h}L12 ${12-h>0?12-h:1} 22 ${18-h}Z" fill="#7a3b2e"/><path d="M7 ${20-h}h3v3H7zM14 ${20-h}h3v3h-3z" fill="#fff6a8"/><path d="M10.5 18v-4h3v4z" fill="#4a2a17"/></svg>`};
+const CITY=`<svg viewBox="0 0 200 66" width="100%" style="flex:none"><rect width="200" height="66" fill="#bfe3ff"/><circle cx="175" cy="13" r="8" fill="#ffd23b"/><path d="M0 46Q50 30 100 46T200 42V66H0Z" fill="#7cc46a"/>${[[12,28,"#e8935a"],[34,40,"#d96c6c"],[58,22,"#8fb4e8"],[92,46,"#f0d27a"],[118,30,"#b79ad8"],[145,24,"#8fd0b8"]].map(([x,h,c])=>`<rect x="${x}" y="${52-h}" width="19" height="${h}" fill="${c}" stroke="#345"/><path d="M${x-2} ${52-h}l11.5-8 11.5 8z" fill="#8a3b30"/><path d="M${x+4} ${57-h}h4v5h-4zM${x+12} ${57-h}h4v5h-4z" fill="#fff"/>`).join("")}<path d="M0 58H200" stroke="#57a7d8" stroke-width="7"/></svg>`;
+function arrows(){const w=document.getElementById("wrap"),svg=document.getElementById("ar"),box=w.getBoundingClientRect(),cells=[...document.querySelectorAll(".f")];
+ svg.innerHTML=G.players.map((q,j)=>{if(q.out||q.from===undefined||q.from===q.pos)return"";const pts=[];for(let k=q.from;;k=(k+1)%32){const b=cells[k].getBoundingClientRect();pts.push([b.x-box.x+b.width/2+(j-2.5)*2.5,b.y-box.y+b.height/2+(j-2.5)*2.5]);if(k===q.pos||(q.jail&&pts.length>11))break}
+  if(q.jail){const b=cells[q.pos].getBoundingClientRect();pts.length=1;pts.push([b.x-box.x+b.width/2,b.y-box.y+b.height/2])}
+  const[x,y]=pts[pts.length-1],[a,c]=pts[pts.length-2],g=Math.atan2(y-c,x-a),tip=d=>`${x-11*Math.cos(g+d)},${y-11*Math.sin(g+d)}`;
+  return`<polyline points="${pts.join(" ")}" fill="none" stroke="${PC[j]}" stroke-width="3" stroke-dasharray="6 4" opacity=".85"/><polygon points="${x},${y} ${tip(.5)} ${tip(-.5)}" fill="${PC[j]}" stroke="#fff"/>`}).join("")}
+function screen(html,btns=[]){A.innerHTML=html;btns.forEach(([t,f])=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;A.append(b)})}
+const bar=()=>`<div class="top"><span>${av(U.look,44)} ${U.name||"Гость"}</span><span>🪙 ${U.coins}</span><span>⭐ ${U.points}</span><span>🎮 ${U.games}</span></div>`;
+function menu(msg=""){document.body.className="menu";screen(bar()+`<div class="logo">ГОРОДСКОЙ<br>МАГНАТ</div><p>${msg}</p><input id="n" placeholder="Твоё имя" maxlength="12" value="${U.name}"><input id="r" placeholder="Код комнаты" inputmode="numeric" maxlength="5">`,[["➕ Создать комнату",create],["🚪 Войти по коду",enter],["📱 На одном телефоне",()=>{nm();screen("<h2>Сколько игроков?</h2>",[2,3,4,5,6].map(n=>[n+" игроков",()=>{local=true;host=null;G=newG();for(let j=0;j<n;j++)join(j?"Игрок "+(j+1):U.name||"Игрок 1",j?null:U.look);G.phase="roll";render()}]))}],["🧍 Мой персонаж",()=>{nm();hero()}]])}
+function hero(){screen(bar()+`<div>${av(U.look,190)}</div>`,[...KEYS.map(k=>{const v=LOOK[k][1][U.look[k]];return[LOOK[k][0]+": "+(v[0]==="#"?"цвет "+(U.look[k]+1)+" из "+LOOK[k][1].length:v)+" ›",()=>{U.look[k]=(U.look[k]+1)%LOOK[k][1].length;keep();hero()}]}),["✔️ Готово",()=>menu()]])}
+const nm=()=>{const e=document.getElementById("n");if(e){U.name=esc(e.value.trim());keep()}name=U.name||"Гость"};
+function create(){nm();local=false;host=null;conns=[];if(!window.Peer)return menu("Нет связи с сервером комнат");code=String(10000+R(90000));screen("<p>Создаю комнату…</p>");peer=new Peer("magnat-"+code);G=newG();join(name,U.look);me=0;
+ peer.on("open",render);peer.on("error",()=>menu("Не удалось создать комнату, попробуй ещё"));
+ peer.on("connection",c=>{conns.push(c);c.on("data",d=>{if(d.join){const n=esc(d.join);let j=G.players.findIndex((p,x)=>x&&p.n===n&&!conns.some(o=>o!==c&&o.open&&o.pl===x));
+   if(j<0){if(G.phase!=="lobby"||G.players.length>5)return c.send({no:1});join(n,d.look);j=G.players.length-1}c.pl=j;sync()}else if(c.pl!==undefined&&typeof d.a==="string"&&d.a!=="start")act(c.pl,d.a)})})}
+function enter(){nm();local=false;conns=[];code=document.getElementById("r").value.trim();if(!window.Peer||!code)return menu("Введи код комнаты");screen("<p>Подключаюсь…</p>");peer=new Peer();
+ peer.on("error",()=>menu("Комната не найдена"));peer.on("open",()=>{host=peer.connect("magnat-"+code);host.on("open",()=>host.send({join:name,look:U.look}));host.on("data",d=>{if(d.no)return menu("Комната заполнена или игра уже идёт");G=d.G;me=d.me;render()});host.on("close",()=>menu("Связь потеряна. Войди снова с тем же именем и кодом."))})}
+const cell=i=>i<=8?[9,9-i]:i<=16?[9-(i-8),1]:i<=24?[1,1+i-16]:[1+i-24,9];
+function render(){document.body.className="";if(G.phase==="end")reward();if(G.phase==="lobby")return screen(`<h2>Комната</h2><h1 style="font-size:52px">${code}</h1><p>Отправь код друзьям. Не закрывай игру.</p>`+G.players.map((p,i)=>`<div class="p"><span>${av(p.look,60)} ${p.n}</span></div>`).join(""),!host&&G.players.length>1?[["▶️ Начать ("+G.players.length+")",()=>send("start")]]:[]);
+ const mine=local||me===G.turn,p=P(),f=B[p.pos];
+ const card=i=>{const q=G.players[i];return q?`<div class="c${i===G.turn?" on":""}" style="border-color:${PC[i]}">${av(q.look,42)}<br>${q.n}${!local&&i===me?" (ты)":""}<br><b>${q.out?"банкрот":"💵 "+q.m}</b></div>`:"<div></div>"};
+ A.innerHTML=`<div class="pl">${card(0)}${card(4)}${card(1)}</div><div id="wrap"><div id="b">${B.map((x,i)=>{const[r,c]=cell(i),o=G.own[i];return`<div class="f" style="grid-area:${r}/${c};${o!==undefined?"border-color:"+PC[o]+";border-width:3px":""}"><u style="background:${x.t==="s"?GC[x.g]:"transparent"}"></u>${x.t==="s"?house(GC[x.g],i)+(G.h[i]?"<small>🏠"+G.h[i]+"</small>":""):ICON[x.t]}<small>${x.p||x.n}</small><span>${G.players.map((q,j)=>!q.out&&q.pos===i?av(q.look,28):"").join("")}</span></div>`}).join("")}
+ <div id="mid"><div class="ban">ГОРОДСКОЙ МАГНАТ</div><div style="font-size:30px;line-height:1">${"⚀⚁⚂⚃⚄⚅"[G.dice[0]-1]} ${"⚀⚁⚂⚃⚄⚅"[G.dice[1]-1]}</div><b>${G.phase==="end"?"Игра окончена":"Ход: "+p.n}</b><div>${f.n}${f.p?" · "+f.p+"$":""}</div><small>${G.log.join("<br>")}</small></div></div><svg id="ar"></svg></div>
+ <div class="pl">${card(2)}${card(5)}${card(3)}</div><div id="btn"></div><button id="mu">${muted?"🔇 Звук выключен":"🔊 Звук включён"}</button>`;
+ document.getElementById("mu").onclick=()=>{muted=!muted;if(muted&&song)song.pause();render()};sounds();
+ if(G.phase==="end"&&G.got){document.getElementById("btn").innerHTML=`<h3>+${G.got[0]} ⭐ очков · +${G.got[1]} 🪙</h3><button onclick="if(peer)peer.destroy();peer=host=null;conns=[];local=false;menu()">В меню</button>`}
+ const add=(t,a)=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>send(a);document.getElementById("btn").append(b)};
+ if(mine&&G.phase==="roll")add(p.jail?"🎲 Выйти за 50 и бросить":"🎲 Бросить кубики","roll");
+ if(mine&&G.phase==="act"){if(f.p&&G.own[p.pos]===undefined&&p.m>=f.p)add("Купить за "+f.p,"buy");
+  B.forEach((x,j)=>{if(x.t==="s"&&G.own[j]===G.turn&&full(G.turn,x.g)&&(G.h[j]||0)<4&&p.m>=50+x.g*25)add("🏠 "+x.n+" ("+(50+x.g*25)+")","h"+j)});add("Конец хода ➜","end")}}
+const cv=document.createElement("div");cv.id="cards";document.body.append(cv);
+const cb=document.createElement("button");cb.textContent="🃏 Карточки улиц";document.body.append(cb);
+cb.onclick=()=>{cv.style.display="block";cv.innerHTML='<button onclick="cv.style.display=\'none\'">✖ Закрыть</button><div class="cg">'+B.map((f,k)=>{if(!f.p)return"";const own=G&&G.own[k]!==undefined?G.players[G.own[k]].n:"свободно";
+ if(f.t==="R")return`<div class="cd"><h4 style="background:#222">🚂 ${f.n}</h4>${[1,2,3,4].map(n=>`<p><span>Вокзалов: ${n}</span><b>${25*2**(n-1)}</b></p>`).join("")}<p><span>Цена ${f.p}</span></p><p>${own}</p></div>`;
+ const a=Math.round(f.p*.12);return`<div class="cd"><h4 style="background:${GC[f.g]}">ПРАВО СОБСТВЕННОСТИ<br>ул. ${f.n}</h4><p><span>Аренда</span><b>${a}</b></p><p><span>Весь цвет</span><b>${a*2}</b></p>${[1,2,3,4].map(h=>`<p><span>${"🏠".repeat(h)}</span><b>${a*(1+h*3)}</b></p>`).join("")}<p><span>Цена ${f.p}</span><span>Дом ${50+f.g*25}</span></p><p>${own}</p></div>`}).join("")+"</div>"};
+menu();
+</script></body></html>
